@@ -1,13 +1,28 @@
 // Pure calculations: no screen code, no storage.
-import { addDays, addMonths, iso, monthOf, parts } from './dates.js';
+import { addDays, addMonths, dayMonth, iso, monthOf, parts } from './dates.js';
+import { readable } from './sources.js';
 
-const base = p => [p.card, p.date, p.raw, p.total].join('|');
+const list = (state, id) => Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
+const sum = entries => entries.reduce((s, e) => s + e.cents, 0);
 
-/**
- * Gives every purchase a stable id, so a custom name is shared by all statements.
- * The first installment can differ by a few cents, so amounts are matched loosely.
- */
-export function withIds(purchases, known = []) {
+// Ids and keys
+
+/** Prepares what a file's reader found to be saved. known: entries already saved for this source. */
+export function identify(src, entries, known) {
+  const seen = new Map();
+  const bought = withIds(entries.filter(e => e.total), known.filter(e => e.total))[Symbol.iterator]();
+  return entries.map(({ doc, party, ...e }) => {
+    if (e.total) { const p = bought.next().value; return { ...p, key: `p|${p.id}` }; }
+    const stem = [src, e.date, doc || e.card || '', e.type || '', e.raw, e.flow, e.cents].join('|'), n = (seen.get(stem) || 0) + 1;
+    seen.set(stem, n);
+    return { ...e, id: n > 1 ? `${stem}#${n}` : stem, key: [src, e.type || '', party || e.raw].join('|') };
+  });
+}
+
+// An installment purchase keeps its id from one statement to the next.
+// The first installment can differ by a few cents, so amounts are matched loosely.
+function withIds(purchases, known) {
+  const base = p => [p.card, p.date, p.raw, p.total].join('|');
   const free = [...new Map(known.map(p => [p.id, p])).values()], taken = new Set(free.map(p => p.id));
   return purchases.map(p => {
     const near = free
@@ -25,23 +40,65 @@ export function withIds(purchases, known = []) {
   });
 }
 
-export const nameOf = (state, p) => state.names[p.id] || p.raw;
+// Names. A name counts from the month it was given on, so earlier months keep what they had.
 
-/** Card statements, oldest first. */
-export const cardStatements = state => Object.values(state.statements.card_bb).sort((a, b) => a.month - b.month);
+const ruleAt = (rules, month) => (rules || []).filter(r => r.from <= month).pop();
+export function nameOf(state, e, month) {
+  const rule = ruleAt(state.names[`only|${e.id}`], month) || ruleAt(state.names[e.key], month);
+  return rule?.name || e.raw;
+}
+/** alike: also for the entries in the same month with the same key. name: null for the original one. */
+export function setName(state, e, month, name, alike, sameMonth) {
+  const put = (key, from) => {
+    const rules = (state.names[key] || []).filter(r => r.from < from);
+    if (name || rules.length) rules.push({ from, name: name || null });
+    if (rules.length) state.names[key] = rules; else delete state.names[key];
+  };
+  if (alike) {
+    sameMonth.concat(e).forEach(x => delete state.names[`only|${x.id}`]);
+    put(e.key, month);
+  } else {
+    // An explicit name, even the original one, so the general name doesn't apply to this entry.
+    state.names[`only|${e.id}`] = [{ from: month, name: name || null }];
+    put(e.key, month + 1);
+  }
+}
+
+// What counts
+
+const reasons = {
+  savings: 'Moved to or from your automatic savings',
+  'card-paid': 'Payment of the previous card statement',
+  'pays-card': 'Its purchases are already counted from Cartão BB',
+};
+/** Why an entry isn't counted unless the person asks for it, or null. */
+export function autoReason(state, e, month) {
+  if (!e.auto) return null;
+  // Paying the card only repeats its purchases if that statement is attached.
+  if (e.auto === 'pays-card' && !list(state, 'card_bb').some(s => s.full && (s.month === month || s.total === e.cents))) return null;
+  return reasons[e.auto];
+}
+export const isIgnored = (state, e, month) => state.ignored[e.id] ?? !!autoReason(state, e, month);
+export function setIgnored(state, e, month, value) {
+  if (value === !!autoReason(state, e, month)) delete state.ignored[e.id]; else state.ignored[e.id] = value;
+}
+
+// Installments
+
+export const cardStatements = state => list(state, 'card_bb').sort((a, b) => a.month - b.month);
 
 /**
  * Every month with something to show. Months with an attached statement use exactly what it lists.
  * Others are worked out from the closest ones: counting installments forwards, or backwards for the past.
  */
 export function timeline(state, today) {
-  const all = cardStatements(state);
+  const all = cardStatements(state).map(s => ({ month: s.month, purchases: s.entries.filter(e => e.total) }));
   if (!all.length) return { months: [], current: null };
   const first = all[0], last = all[all.length - 1];
   const current = Math.max(last.month, monthOf(today));
   const from = first.purchases.reduce((m, p) => Math.min(m, first.month - p.current + 1), first.month);
   const to = last.purchases.reduce((m, p) => Math.max(m, last.month + p.total - p.current), current);
-  const shifted = (st, month) => st.purchases.map(p => ({ ...p, at: p.current + month - st.month })).filter(p => p.at >= 1 && p.at <= p.total);
+  const shifted = (st, month) => st.purchases.map(p => ({ ...p, at: p.current + month - st.month, off: isIgnored(state, p, month) })).filter(p => p.at >= 1 && p.at <= p.total);
 
   const months = [];
   for (let month = from; month <= to; month++) {
@@ -56,11 +113,11 @@ export function timeline(state, today) {
         active.push(...shifted(prev, month).filter(p => !seen.has(p.id) && prev.month + p.total - p.current < next.month));
       }
     }
-    const sum = list => list.reduce((s, p) => s + p.cents, 0);
-    const ending = sum(active.filter(p => p.at === p.total)), starting = sum(active.filter(p => p.at === 1));
+    const counted = active.filter(p => !p.off);
+    const ending = sum(counted.filter(p => p.at === p.total)), starting = sum(counted.filter(p => p.at === 1));
     months.push({
-      month, active, total: sum(active), ending, starting, balance: ending - starting,
-      after: active.reduce((s, p) => s + p.cents * (p.total - p.at), 0),
+      month, active, total: sum(counted), ending, starting, balance: ending - starting,
+      after: counted.reduce((s, p) => s + p.cents * (p.total - p.at), 0),
       attached: !!st, past: month < current,
       // For a month before a statement, purchases that had already ended are unknown.
       partialFrom: !st && month < last.month ? all.find(s => s.month > month).month : null,
@@ -69,31 +126,75 @@ export function timeline(state, today) {
   return { months, current };
 }
 
-const monthEnd = date => { const [y, m] = parts(date); return addDays(addMonths(iso(y, m, 1), 1), -1); };
+// Cash flow
 
-/** The first due date without a file, n months on. Null when nothing says when that is. */
-export function nextDue(state, { id, closes, parse }, today, n = 0) {
-  const last = Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? 1 : -1))[0];
-  if (closes === 'statement') return last ? addMonths(last.nextClosing, n) : null;
-  // Month ends. With nothing attached yet, start from the latest one that could be, or from this month's.
-  const from = last ? addMonths(iso(...parts(last.closing).slice(0, 2), 1), 1) : addMonths(iso(...parts(today).slice(0, 2), 1), parse ? -1 : 0);
-  return monthEnd(addMonths(from, n));
+/** Months from the first to the last attached file. Nothing is worked out for months without one. */
+export function cashFlow(state) {
+  const files = readable.flatMap(src => list(state, src.id).filter(s => s.full).map(s => ({ src, st: s })));
+  if (!files.length) return [];
+  const all = files.map(f => f.st.month), months = [];
+  for (let month = Math.min(...all); month <= Math.max(...all); month++) {
+    const here = files.filter(f => f.st.month === month);
+    const entries = here.flatMap(({ src, st }) => st.entries.map(e => ({ ...e, src, off: isIgnored(state, e, month), reason: autoReason(state, e, month) })));
+    const total = flow => sum(entries.filter(e => !e.off && e.flow === flow));
+    const income = total('in'), expenses = total('out') - total('refund');
+    months.push({ month, entries, income, expenses, balance: income - expenses, empty: !here.length, gaps: gaps(state, month) });
+  }
+  return months;
 }
 
-/** Due dates of one source between two dates, each one attached, pending or upcoming. */
-export function dueDates(state, src, from, to, today) {
-  const { id, closes } = src;
-  const attached = Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
-  const out = attached.map(s => ({ id, date: s.closing, status: 'attached', statement: s }));
-  const add = date => out.push({ id, date, status: date < today ? 'pending' : 'upcoming' });
-  attached.slice(1).forEach((s, i) => {
-    const before = attached[i], missing = monthOf(s.closing) - monthOf(before.closing) - 1;
-    for (let n = 0; n < missing; n++) add(closes === 'statement' ? addMonths(before.nextClosing, n) : monthEnd(addMonths(before.closing, n + 1)));
+/** What is missing from a month, in words. */
+function gaps(state, month) {
+  return readable.flatMap(src => {
+    const st = list(state, src.id).find(s => s.month === month);
+    if (!st) return [`${src.name} isn’t attached`];
+    const why = incomplete(src, st);
+    return why ? [`${src.name}: ${why}`] : [];
   });
-  for (let n = 0, d = nextDue(state, src, today); d && d <= to; d = nextDue(state, src, today, ++n)) add(d);
-  return out.filter(d => d.date >= from && d.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+// Closing dates
+
+const monthStart = date => { const [y, m] = parts(date); return iso(y, m, 1); };
+export const monthEnd = date => addDays(addMonths(monthStart(date), 1), -1);
+
+/** Why an attached file doesn't have everything, or null. */
+export function incomplete(src, st) {
+  if (src.closes === 'month-end') return st.from > monthStart(st.closing) || st.to < st.closing ? `covers only ${+st.from.slice(8)} to ${dayMonth(st.to)}` : null;
+  return st.full ? null : 'has only installments, attach it again';
+}
+
+/** The first closing date without a file, n months on. Null when nothing says when that is. */
+export function nextClosing(state, src, today, n = 0) {
+  const last = list(state, src.id).pop();
+  if (src.closes === 'statement') return last ? addMonths(last.nextClosing, n) : null;
+  return monthEnd(addMonths(monthStart(last ? last.closing : today), n + (last ? 1 : 0)));
+}
+
+/** Every file attached or expected, up to the next one of each kind. */
+export function closings(state, today) {
+  return readable.flatMap(src => {
+    const files = list(state, src.id), out = [];
+    const expect = date => out.push({ src, date, status: date < today ? 'overdue' : 'pending' });
+    files.forEach((s, i) => {
+      const why = incomplete(src, s);
+      out.push({ src, date: s.closing, status: why ? 'incomplete' : 'attached', why, statement: s });
+      const until = files[i + 1];
+      for (let n = 0; until && n < monthOf(until.closing) - monthOf(s.closing) - 1; n++) {
+        expect(src.closes === 'statement' ? addMonths(s.nextClosing, n) : monthEnd(addMonths(monthStart(s.closing), n + 1)));
+      }
+    });
+    for (let n = 0, d = nextClosing(state, src, today); d; d = nextClosing(state, src, today, ++n)) { expect(d); if (d >= today) break; }
+    return out;
+  }).sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0));
+}
+
+/** Files that closed and still need to be attached: the latest expected ones, and months attached before they ended. */
+export function needed(state, today) {
+  return closings(state, today).filter(c => (c.status === 'overdue' && c.date >= nextClosing(state, c.src, today))
+    || (c.status === 'incomplete' && c.src.closes === 'month-end' && c.date < today && c.statement === list(state, c.src.id).pop()));
 }
 
 const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const brl = c => `${c < 0 ? '−' : ''}R$${money.format(Math.abs(c) / 100)}`;
-export const compact = c => c >= 1e5 ? `${(c / 1e5).toFixed(1)}k` : String(Math.round(c / 100));
+export const compact = c => Math.abs(c) >= 1e5 ? `${(c / 1e5).toFixed(1)}k` : String(Math.round(c / 100));

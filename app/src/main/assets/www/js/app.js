@@ -3,13 +3,14 @@ import { init, pending } from './store.js';
 import { closeSheet, sheetOpen } from './ui.js';
 import { onPdf } from './attach.js';
 import { onBackup, onExported } from './backup.js';
-import { openCalendar } from './calendar.js';
+import { openFiles } from './files.js';
+import { cashflow } from './features/cashflow.js';
 import { installments } from './features/installments.js';
 import { settings } from './features/settings.js';
 
 // To add a feature: create a file in features/ and list it here, before settings.
 // Up to three features share the bar with Settings.
-const features = [installments, settings];
+const features = [cashflow, installments, settings];
 
 let current = features[0];
 const view = document.getElementById('view'), nav = document.getElementById('nav');
@@ -22,8 +23,8 @@ function refresh() {
   nav.innerHTML = `<div>${features.map(f => `<button data-go="${f.id}"${f === current ? ' aria-current="page"' : ''}>${f.icon}${f.label}</button>`).join('')}</div>`;
   nav.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
 }
-/** After the data is replaced: back to the first screen, on the current month. */
-function restart() { installments.reset(); go(features[0].id); }
+/** After the data changes: every screen goes back to the current month. */
+function restart() { features.forEach(f => f.reset && f.reset()); go(current === settings ? features[0].id : current.id); }
 function go(id) { current = features.find(f => f.id === id); refresh(); view.scrollTop = 0; }
 
 document.documentElement.dataset.theme = phone.dark() ? 'dark' : 'light';
@@ -39,11 +40,11 @@ window.app = {
   resumed() { if (!sheetOpen()) refresh(); },
   picked(kind) { if (kind === 'backup') onBackup(restart); else onPdf(restart); },
   exported(ok) { onExported(ok); },
-  reminderTapped() { go(features[0].id); openCalendar(); },
+  reminderTapped() { go(features[0].id); openFiles(); },
 };
 app.insets(...phone.insets().split(',').map(Number));
 refresh();
-setInterval(() => { if (!sheetOpen() && current === features[0] && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
+setInterval(() => { if (!sheetOpen() && current !== settings && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
 const action = phone.launchAction();
 if (action.startsWith('picked')) app.picked(action.split(':')[1]); else if (action === 'reminder') app.reminderTapped();
 else if (action === 'exported' || action === 'failed') app.exported(action === 'exported');

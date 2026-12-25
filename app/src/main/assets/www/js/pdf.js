@@ -1,5 +1,6 @@
-// Turns a PDF into lines of text, entirely on the phone.
-import { StatementError } from './parser.js';
+// Turns a PDF into lines, entirely on the phone. Each line has its text and the pieces it's made of:
+// { text, page, y, items: [{ x, s }] }, from top to bottom and left to right.
+import { StatementError } from './parsers/common.js';
 let lib;
 async function load() {
   if (!lib) {
@@ -40,7 +41,8 @@ export async function pdfLines(bytes, password) {
         if (end !== null && i.x - end > i.h * 0.15) line += ' ';
         line += i.s; end = i.end;
       }
-      out.push(line);
+      const text = line.replace(/\s+/g, ' ').trim();
+      if (text) out.push({ text, page: n, y: r.y, items: r.items.map(i => ({ x: i.x, s: i.s })) });
     }
   }
   await doc.destroy();

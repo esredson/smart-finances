@@ -9,7 +9,7 @@ export const settings = {
   render(el, { restart, refresh }) {
     el.innerHTML = `<header class="head"><h1>Settings</h1></header><div class="set">
       <h2>Reminders</h2>
-      <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. Extratos close on the last day of the month, and their reminders start when the app can read them.</p>
+      <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. Extrato BB closes on the last day of the month.</p>
       ${phone.canNotify() ? '<button class="row" id="test"><div>Send a test notification</div></button>'
         : '<button class="row" id="allow"><div>Turn on notifications<small>They’re off, so reminders only show inside the app</small></div></button>'}
       <h2>Backup</h2>
@@ -23,7 +23,7 @@ export const settings = {
     on('allow', () => phone.askToNotify());
     on('export', exportBackup);
     on('import', importBackup);
-    on('erase', () => openSheet(`<h2>Erase everything?</h2><p>Your statements, the names you gave to purchases and your settings will be removed from this phone. To keep a copy, export a backup first.</p>
+    on('erase', () => openSheet(`<h2>Erase everything?</h2><p>Your statements, names, ignored entries and settings will be removed from this phone. To keep a copy, export a backup first.</p>
       <div class="acts"><button type="button" class="btn" data-do="close">Keep my data</button><button type="button" class="btn bad" data-do="erase">Erase everything</button></div>`,
       { erase: () => { replace(defaults()); closeSheet(); restart(); toast('Everything erased'); } }, 'Erase everything'));
   },

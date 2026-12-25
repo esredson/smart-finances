@@ -21,7 +21,7 @@ export async function onBackup(done) {
   }
   const all = Object.values(next.statements).flatMap(Object.values), names = Object.keys(next.names).length;
   const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  openSheet(`<h2>Replace your data with this backup?</h2><p>It has ${count(all.length, 'statement')} and ${count(names, 'renamed purchase')}. Everything in the app now will be replaced.</p>
+  openSheet(`<h2>Replace your data with this backup?</h2><p>It has ${count(all.length, 'attached file')} and ${count(names, 'custom name')}. Everything in the app now will be replaced.</p>
     <div class="acts"><button type="button" class="btn" data-do="use">Replace with backup</button><button type="button" class="btn soft" data-do="close">Keep current data</button></div>`,
     { use: () => { replace(next); closeSheet(); done(); toast('Backup imported'); } }, 'Import backup');
 }
