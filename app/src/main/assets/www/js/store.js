@@ -1,7 +1,7 @@
 import { phone } from './bridge.js';
 import { toMillis, addDays, monthOf, todayIso } from './dates.js';
 import { defaults, clean } from './state.js';
-import { identify, incomplete, needed, nextClosing } from './model.js';
+import { identify, incomplete, inheritCategory, needed, nextClosing } from './model.js';
 import { readable } from './sources.js';
 
 export { defaults };
@@ -44,5 +44,8 @@ export function addStatement(id, { entries, check, ...statement }, file) {
   const mine = state.statements[id];
   const known = Object.values(mine).sort((a, b) => (a.closing < b.closing ? 1 : -1)).flatMap(s => s.entries);
   const added = { ...statement, full: true, file, importedAt: todayIso(), entries: identify(id, entries, known) };
-  replace(clean({ ...state, statements: { ...state.statements, [id]: { ...mine, [monthOf(statement.closing)]: added } } }));
+  const next = clean({ ...state, statements: { ...state.statements, [id]: { ...mine, [monthOf(statement.closing)]: added } } });
+  const old = new Set(known.map(e => e.id));
+  inheritCategory(next, added.entries.filter(e => !old.has(e.id)));
+  replace(next);
 }

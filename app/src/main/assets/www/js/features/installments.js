@@ -1,20 +1,22 @@
 import { state } from '../store.js';
-import { timeline, cardStatements, nameOf, brl, compact } from '../model.js';
+import { timeline, nameOf, brl, compact } from '../model.js';
 import { todayIso, monthShort, monthYear, yearOf } from '../dates.js';
 import { esc, icon } from '../ui.js';
 import { header, wireHeader } from '../header.js';
 import { slider, pickMonth } from '../chart.js';
-import { sortControl, wireSort, sorted } from '../sort.js';
-import { openEntry } from '../entry.js';
+import { control, wire, sorted } from '../sort.js';
+import { openEntry, original } from '../entry.js';
+import { tile, wireTiles, byCategory } from '../categories.js';
 import { attach } from '../attach.js';
 
 let selected = null; // month number; null means the current month
 const slide = slider();
 
 const sorts = {
-  remaining: { label: 'Remaining', hint: 'installments remaining', first: 'asc', value: p => p.total - p.at },
-  installment: { label: 'Installment', hint: 'installment value', first: 'desc', value: p => p.cents },
-  total: { label: 'Total', hint: 'total purchase value', first: 'desc', value: p => p.cents * p.total },
+  remaining: { label: 'Remaining', first: 'asc', value: p => p.total - p.at },
+  installment: { label: 'Installment', first: 'desc', value: p => p.cents },
+  total: { label: 'Total', first: 'desc', value: p => p.cents * p.total },
+  category: byCategory,
 };
 
 export const installments = {
@@ -32,10 +34,9 @@ export const installments = {
       el.innerHTML = head + monthBlock(m) + chart(months, m, current) + facts(m) + list(m);
       slide.attach(el.querySelector('.chart'));
       pickMonth(el, refresh, v => { selected = v; });
-      wireSort(el, sorts, 'sort', refresh);
-      // Months after the last statement are projections of it, so a name given there starts on that statement.
-      const nameFrom = Math.min(m.month, cardStatements(state).pop().month);
-      el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => openEntry(m.active.find(p => p.id === b.dataset.id), { month: m.month, nameFrom, src: 'card_bb', refresh }); });
+      wire(el, sorts, 'sort', refresh);
+      wireTiles(el, m.active, refresh);
+      el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const p = m.active.find(x => x.id === b.dataset.id); openEntry(p, { src: 'card_bb', day: p.charged, refresh }); }; });
     }
     wireHeader(el);
   },
@@ -52,11 +53,11 @@ function chart(months, sel, current) {
 }
 
 function facts(m) {
-  if (m.partialFrom) return `<p class="facts partial">Worked out from the ${monthYear(m.partialFrom)} statement. Purchases that ended before it aren’t included, so the real amount may be higher.</p>`;
+  if (m.partial) return `<p class="facts partial">Your files don’t cover every day of this month. Purchases that ended before them aren’t included, so the real amount may be higher.</p>`;
   const line = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
   return `<dl class="facts">
     ${line('Ending this month', brl(m.ending))}
-    ${m.attached ? line('Starting this month', brl(m.starting)) : ''}
+    ${m.covered ? line('Starting this month', brl(m.starting)) : ''}
     <div class="key"><dt>Balance<small>${m.balance < 0 ? 'More started than ended' : m.balance > 0 ? 'Freed up from the next month on' : 'No change for the next month'}</small></dt><dd class="${m.balance > 0 ? 'up' : ''}">${brl(m.balance)}</dd></div>
     ${line('Left to pay after this month', brl(m.after))}</dl>`;
 }
@@ -67,15 +68,15 @@ function list(m) {
   const off = m.active.filter(p => p.off).length, n = m.active.length - off;
   const holders = new Set(m.active.map(p => p.holder)).size > 1, most = Math.max(...m.active.map(p => p.total));
   return `<section><h3 class="group">${n} ${n === 1 ? 'purchase' : 'purchases'} in ${monthYear(m.month)}${off ? `, ${off} ignored` : ''}</h3>
-    ${sortControl(sorts, 'sort')}${sorted(m.active, sorts, 'sort').map(p => row(p, m, holders, most)).join('')}</section>`;
+    ${control('Sort by', sorts, 'sort')}${sorted(m.active, sorts, 'sort').map(p => row(p, holders, most)).join('')}</section>`;
 }
 
 // Bars have the same size for every purchase: the one with the most installments (`most`) fills the width.
 // They are aligned to the right, so the installments still to go line up.
-function row(p, m, holders, most) {
-  const left = p.total - p.at, name = esc(nameOf(state, p, m.month));
-  return `<button class="item${p.off ? ' off' : ''}" data-id="${esc(p.id)}" aria-label="${name}, ${brl(p.cents)}, installment ${p.at} of ${p.total}, ${brl(p.cents * p.total)} in total${p.off ? ', ignored' : ''}">
-    <div class="r"><div class="n"><span>${name}</span>${icon.pencil}</div><div class="v">${brl(p.cents)}</div></div>
+function row(p, holders, most) {
+  const left = p.total - p.at, name = esc(nameOf(state, p));
+  return `<div class="item${p.off ? ' off' : ''}">${tile(p)}<button class="body" data-id="${esc(p.id)}" aria-label="${name}, ${brl(p.cents)}, installment ${p.at} of ${p.total}, ${brl(p.cents * p.total)} in total${p.off ? ', ignored' : ''}">
+    <div class="r"><div class="n"><span>${name}</span></div><div class="v">${brl(p.cents)}</div></div>${original(p)}
     <div class="r s"><span>${p.at} of ${p.total}, ${left ? `${left} to go` : 'last one'}${holders ? `, ${esc(p.holder)}` : ''}</span><span>${brl(p.cents * p.total)} total</span></div>
-    <div class="track${most > 24 ? ' tight' : ''}" style="--n:${most};--first:${most - p.total + 1}">${Array.from({ length: p.total }, (_, i) => `<i${i < p.at ? ' class="on"' : ''}></i>`).join('')}</div></button>`;
+    <div class="track${most > 24 ? ' tight' : ''}" style="--n:${most};--first:${most - p.total + 1}">${Array.from({ length: p.total }, (_, i) => `<i${i < p.at ? ' class="on"' : ''}></i>`).join('')}</div></button></div>`;
 }

@@ -7,9 +7,12 @@ export const icon = {
   clock: svg('<circle cx="12" cy="12" r="8.500" stroke-width="2.600"/><path d="M12 7.500V12l3 2" stroke-width="2.600"/>', 14),
   steps: svg('<path d="M4 20V5h4.500v5H13v5h4.500v5z"/><path d="M3 20h18"/>'),
   settings: svg('<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15.200" cy="7" r="2.300"/><circle cx="8.800" cy="17" r="2.300"/>'),
-  pencil: svg('<path d="M4.500 19.500l1-4L16 5l3 3L8.500 18.500z"/>', 15),
   check: svg('<path d="M5.500 12.500l4.200 4.200L18.500 8" stroke-width="3.400"/>', 12),
   bang: svg('<path d="M12 5v8.500M12 18.500v.1" stroke-width="3.600"/>', 12),
+  left: svg('<path d="M14.500 5.500L8 12l6.500 6.500"/>'),
+  chevron: svg('<path d="M9 6l6 6-6 6"/>', 20),
+  fold: svg('<path d="M6 9.500l6 6 6-6"/>', 20),
+  plus: svg('<path d="M12 6v12M6 12h12"/>', 20),
   up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 15),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 15),
   file: svg('<path d="M13.500 3.500H7.500a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.500zM13.500 3.500v5h5M12 17v-5M9.800 14l2.200-2.200 2.200 2.200"/>', 21),
@@ -32,8 +35,11 @@ export function openSheet(html, on = {}, label = '') {
   return form;
 }
 let timer;
-export function toast(text) {
+/** action: { label, run } adds a button, and keeps the message longer. */
+export function toast(text, action = null) {
   const t = document.getElementById('toast');
-  t.textContent = text; t.classList.add('on');
-  clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 3600);
+  t.innerHTML = `<span>${esc(text)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  if (action) t.querySelector('button').onclick = () => { t.classList.remove('on'); action.run(); };
+  t.classList.add('on');
+  clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), action ? 8000 : 3600);
 }

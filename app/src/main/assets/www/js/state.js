@@ -1,23 +1,28 @@
 // The shape of the saved data, which is also the backup file. Anything read from outside goes through clean().
 //
 // statements[source][closing month] = { closing, nextClosing, due, month, from, to, total, full, file, importedAt, entries }
-//   month: the month its entries count in. full: false for card files read by versions up to 1.3, which kept only installments.
+//   month: the month the card statement is paid in, used to call it by a name. full: false for card files read by
+//   versions up to 1.3, which kept only installments.
 // entry = { id, key, date, raw, type, place, category, cents, flow, auto, card, holder, current, total }
 //   id: this entry; an installment purchase has the same id in every statement, which links all screens.
-//   key: what is recognized as the same thing in other statements, used for names.
+//   key: what is recognized as the same thing in other statements. category: as printed on the file.
+//   date: for installments, the day of the purchase (model.js finds the day each one is charged).
 //   flow: 'in', 'out' or 'refund'. auto: why it isn't counted unless the person says so (see model.js).
 //   current, total: only for installments.
-// names[key] = [{ from, name }], each name valid from a month on; null goes back to the original.
+// names[key] = the name the person gave, used everywhere.
+// categories = [{ id, name, icon }], and categoryOf[entry id] = category id.
 // ignored[id] = true or false, chosen by the person.
 import { monthOf } from './dates.js';
+import { hasIcon } from './icons.js';
 
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['savings', 'pays-card', 'card-paid'];
-const SORTS = { sort: ['remaining', 'installment', 'total'], flowSort: ['date', 'value'] };
+const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['day', 'category'], flowSort: ['date', 'value', 'category'] };
 export const defaults = () => ({
-  app: 'smart-finances', v: 3,
+  app: 'smart-finances', v: 4,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
-  names: {}, ignored: {}, settings: { sort: { by: 'remaining', dir: 'asc' }, flowSort: { by: 'date', dir: 'desc' } },
+  names: {}, categories: [], categoryOf: {}, ignored: {},
+  settings: { sort: { by: 'remaining', dir: 'asc' }, group: { by: 'day', dir: 'desc' }, flowSort: { by: 'value', dir: 'desc' } },
 });
 
 const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) ? s : null;
@@ -38,7 +43,8 @@ export function clean(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('invalid data');
   if (raw.v === 1) raw = fromV1(raw);
   if (raw.v === 2) raw = fromV2(raw);
-  if (raw.v !== 3 || raw.app !== 'smart-finances') throw new Error('invalid data');
+  if (raw.v === 3) raw = fromV3(raw);
+  if (raw.v !== 4 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) for (const st of Object.values(raw.statements?.[id] || {})) {
     const closing = need(date(st.closing));
@@ -48,16 +54,31 @@ export function clean(raw) {
       entries: st.entries.map(cleanEntry),
     };
   }
-  for (const [key, list] of Object.entries(raw.names || {})) {
-    const rules = list.map(r => ({ from: int(r.from, 0), name: r.name === null ? null : need(text(r.name, 60)) })).sort((a, b) => a.from - b.from);
-    if (rules.length) out.names[key] = rules;
-  }
+  for (const [key, name] of Object.entries(raw.names || {})) if (text(name)) out.names[key] = text(name, 60);
+  for (const c of raw.categories || []) out.categories.push({ id: need(text(c.id, 40)), name: need(text(c.name, 40)), icon: hasIcon(c.icon) ? c.icon : 'tag' });
+  const ids = new Set(out.categories.map(c => c.id));
+  for (const [id, c] of Object.entries(raw.categoryOf || {})) if (ids.has(c)) out.categoryOf[id] = c;
   for (const [id, v] of Object.entries(raw.ignored || {})) if (typeof v === 'boolean') out.ignored[id] = v;
   for (const [k, allowed] of Object.entries(SORTS)) {
     const s = raw.settings?.[k];
     if (s && allowed.includes(s.by)) out.settings[k] = { by: s.by, dir: s.dir === 'desc' ? 'desc' : 'asc' };
   }
+  // Grouping and sorting by the same thing says nothing.
+  const { group, flowSort } = out.settings;
+  if ((group.by === 'day' ? 'date' : 'category') === flowSort.by) out.settings.flowSort = { by: 'value', dir: 'desc' };
   return out;
+}
+
+// Version 1.4 kept names by the month they started on. Now the last one is used everywhere.
+function fromV3(old) {
+  const names = {}, entries = Object.values(old.statements || {}).flatMap(Object.values).flatMap(st => st.entries);
+  const last = rules => [...rules].sort((a, b) => a.from - b.from).pop()?.name;
+  for (const [key, rules] of Object.entries(old.names || {})) if (!key.startsWith('only|') && last(rules)) names[key] = last(rules);
+  for (const [key, rules] of Object.entries(old.names || {})) {
+    const e = key.startsWith('only|') && entries.find(x => `only|${x.id}` === key);
+    if (e && last(rules)) names[e.key] ??= last(rules);
+  }
+  return { ...old, v: 4, names, settings: { sort: old.settings?.sort } };
 }
 
 // Versions 1.2 and 1.3 kept only the card's installments.

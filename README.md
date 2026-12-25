@@ -5,8 +5,10 @@ It has no internet permission: statements never leave the phone.
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard) and **Extrato BB** (checking account) files in PDF. Extrato Bradesco is planned.
 - Income and expenses by month, from every attached file, without counting card payments or automatic savings twice.
-- Chart of past, current and future months, with every purchase, sorting and custom names.
-- An entry renamed or ignored on one screen changes on the others. Names carry on to later months, not earlier ones.
+- Entries grouped by day or category, with each group's share of the month.
+- Your own categories, each with an icon. Entries with the same name follow.
+- Installments of past, current and future months, on the day each one is charged.
+- An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Backup export and import.
 
@@ -39,4 +41,4 @@ Never commit statements, backups or the signing key. `.gitignore` blocks the usu
 
 ## Third-party
 
-[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are next to the files.
+[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0), the [Lucide](https://lucide.dev) icons (ISC) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are in the repository.
