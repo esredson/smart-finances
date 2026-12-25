@@ -1,5 +1,5 @@
 // Pure calculations: no screen code, no storage.
-import { addMonths, monthOf } from './dates.js';
+import { addDays, addMonths, iso, monthOf, parts } from './dates.js';
 
 const base = p => [p.card, p.date, p.raw, p.total].join('|');
 
@@ -69,17 +69,28 @@ export function timeline(state, today) {
   return { months, current };
 }
 
+const monthEnd = date => { const [y, m] = parts(date); return addDays(addMonths(iso(y, m, 1), 1), -1); };
+
+/** The first due date without a file, n months on. Null when nothing says when that is. */
+export function nextDue(state, { id, closes, parse }, today, n = 0) {
+  const last = Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? 1 : -1))[0];
+  if (closes === 'statement') return last ? addMonths(last.nextClosing, n) : null;
+  // Month ends. With nothing attached yet, start from the latest one that could be, or from this month's.
+  const from = last ? addMonths(iso(...parts(last.closing).slice(0, 2), 1), 1) : addMonths(iso(...parts(today).slice(0, 2), 1), parse ? -1 : 0);
+  return monthEnd(addMonths(from, n));
+}
+
 /** Due dates of one source between two dates, each one attached, pending or upcoming. */
-export function dueDates(state, id, from, to, today) {
+export function dueDates(state, src, from, to, today) {
+  const { id, closes } = src;
   const attached = Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
   const out = attached.map(s => ({ id, date: s.closing, status: 'attached', statement: s }));
   const add = date => out.push({ id, date, status: date < today ? 'pending' : 'upcoming' });
   attached.slice(1).forEach((s, i) => {
     const before = attached[i], missing = monthOf(s.closing) - monthOf(before.closing) - 1;
-    for (let n = 0; n < missing; n++) add(addMonths(before.nextClosing, n));
+    for (let n = 0; n < missing; n++) add(closes === 'statement' ? addMonths(before.nextClosing, n) : monthEnd(addMonths(before.closing, n + 1)));
   });
-  const next = state.sources[id].due;
-  if (next) for (let n = 0, d = next; d <= to; d = addMonths(next, ++n)) add(d);
+  for (let n = 0, d = nextDue(state, src, today); d && d <= to; d = nextDue(state, src, today, ++n)) add(d);
   return out.filter(d => d.date >= from && d.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 

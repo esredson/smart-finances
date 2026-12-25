@@ -80,8 +80,8 @@ h1, h2, h3 { font-size: inherit; font-weight: inherit; }
 .item .v { font-weight: 600; font-size: 16px; white-space: nowrap; }
 .item .s > span { white-space: nowrap; } .item .s > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .item .s { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
-.track { display: flex; gap: 3px; margin-top: 9px; } .track.tight { gap: 1px; }
-.track i { flex: 1; height: 5px; border-radius: 2px; background: var(--petal); opacity: .55; } .track i.on { background: var(--bloom); opacity: 1; }
+.track { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; margin-top: 9px; } .track.tight { gap: 1px; } .track i:first-child { grid-column-start: var(--first); }
+.track i { height: 5px; border-radius: 2px; background: var(--petal); opacity: .55; } .track i.on { background: var(--bloom); opacity: 1; }
 
 /* Bottom bar: features on the left, settings on the right, free places between */
 #nav { position: fixed; inset: auto 0 0; background: var(--sheet); padding-bottom: var(--bottom); border-top: 1px solid var(--line); }
@@ -119,19 +119,19 @@ button.day b { font-weight: 700; }
 .day.attached { background: var(--leaf-soft); } .day.pending { background: var(--amber); color: var(--amber-ink); } .day.upcoming { background: var(--petal-soft); }
 .mark { position: absolute; top: -8px; right: -8px; width: 16px; height: 16px; border-radius: 9px; display: grid; place-items: center; color: var(--sheet); border: 2px solid var(--sheet); box-sizing: content-box; }
 .attached .mark { background: var(--leaf); } .pending .mark { background: var(--amber-ink); color: var(--amber); }
-.sheet.tall { height: min(720px, calc(100% - var(--top) - 16px)); }
+.sheet.tall { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; height: min(720px, calc(100% - var(--top) - 16px)); }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; padding: 8px var(--pad) 0; margin-top: -8px; }
+.foot { padding: 12px var(--pad) 0; border-top: 1px solid var(--line); } .foot small { display: block; text-align: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
 .dues { margin-top: 14px; border-top: 1px solid var(--line); } .sheet .dues p { padding: 14px 0 4px; margin: 0; }
-.due-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; margin: 0 -8px; border-radius: 14px; } .due-row.lit { background: var(--petal-soft); }
+.due-row { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 8px; margin: 0 -8px; border-radius: 14px; } 
 .due-row .badge { width: 36px; } .due-row > div { flex: 1; min-width: 0; } .due-row b { font-weight: 600; font-size: 16px; } .due-row small { display: block; font-size: 13px; color: var(--ink-2); }
 .due-row small.attached { color: var(--leaf); } .due-row small.pending { color: var(--ink); font-weight: 600; }
-.pill { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; font-weight: 650; background: var(--petal-soft); } .pill.pending { background: var(--bloom); color: var(--bloom-ink); }
 .jump { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--bloom); font-weight: 600; font-size: 14px; }
 
 /* Settings */
 .set { padding: 0 var(--pad); } .set h2 { font-size: 17px; font-weight: 650; padding: 24px 0 4px; }
 .set .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); width: 100%; }
-.set .row > div { min-width: 0; flex: 1; } .set .row .badge { width: 34px; } .set .row small { display: block; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
-.set input[type=date] { background: var(--petal-soft); border: 0; border-radius: 12px; height: 48px; padding: 0 12px; font-weight: 600; flex: none; }
+.set .row > div { min-width: 0; flex: 1; } .set .row small { display: block; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
 .seg { display: flex; background: var(--petal-soft); border-radius: 14px; padding: 4px; flex: none; }
 .seg button { min-height: 44px; padding: 0 13px; border-radius: 11px; font-size: 14px; font-weight: 550; color: var(--ink-2); }
 .seg button[aria-pressed=true] { background: var(--sheet); color: var(--ink); font-weight: 650; }

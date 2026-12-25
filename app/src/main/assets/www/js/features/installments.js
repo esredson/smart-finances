@@ -25,7 +25,7 @@ export const installments = {
     const head = `<header class="head"><h1>Installments</h1>${slot()}</header>`;
     if (!months.length) {
       el.innerHTML = `${head}<section class="empty"><h2>Attach your first statement</h2><p>Choose a Cartão BB statement in PDF. It’s read here, on your phone.</p><button class="btn" id="first">${icon.file}Attach statement</button></section>`;
-      el.querySelector('#first').onclick = () => attach('card_bb');
+      el.querySelector('#first').onclick = () => attach();
     } else {
       const m = months.find(x => x.month === selected) || months.find(x => x.month === current);
       el.innerHTML = head + monthBlock(m) + chart(months, m, current) + facts(m) + list(m);
@@ -51,7 +51,7 @@ function slot() {
   const late = pending();
   return late.length
     ? `<button class="slot due">${icon.alert}Attach ${late.length === 1 ? esc(source(late[0].id).name) : `${late.length} files`}</button>`
-    : `<button class="slot" aria-label="Calendar of due dates">${icon.calendar}</button>`;
+    : `<button class="slot" aria-label="Calendar of closing dates">${icon.calendar}</button>`;
 }
 
 function monthBlock(m) {
@@ -93,15 +93,17 @@ function list(m) {
   return `<section><h3 class="group">${ps.length} ${ps.length === 1 ? 'purchase' : 'purchases'} in ${monthYear(m.month)}</h3>
     <div class="sort"><span>Sort by</span><div class="seg">${Object.entries(sorts).map(([id, o]) =>
       `<button data-sort="${id}" aria-pressed="${id === by}" aria-label="Sort by ${o.hint}${id === by ? (dir === 'asc' ? ', lowest first' : ', highest first') : ''}">${o.label}${id === by ? (dir === 'asc' ? icon.up : icon.down) : ''}</button>`).join('')}</div></div>
-    ${ps.map(p => row(p, holders)).join('')}</section>`;
+    ${ps.map(p => row(p, holders, Math.max(...ps.map(x => x.total)))).join('')}</section>`;
 }
 
-function row(p, holders) {
+// Bars have the same size for every purchase: the one with the most installments (`most`) fills the width.
+// They are aligned to the right, so the installments still to go line up.
+function row(p, holders, most) {
   const left = p.total - p.at, name = esc(nameOf(state, p));
   return `<button class="item" data-id="${esc(p.id)}" aria-label="Rename ${name}, ${brl(p.cents)}, installment ${p.at} of ${p.total}, ${brl(p.cents * p.total)} in total">
     <div class="r"><div class="n"><span>${name}</span>${icon.pencil}</div><div class="v">${brl(p.cents)}</div></div>
     <div class="r s"><span>${p.at} of ${p.total}, ${left ? `${left} to go` : 'last one'}${holders ? `, ${esc(p.holder)}` : ''}</span><span>${brl(p.cents * p.total)} total</span></div>
-    <div class="track${p.total > 24 ? ' tight' : ''}">${Array.from({ length: p.total }, (_, i) => `<i${i < p.at ? ' class="on"' : ''}></i>`).join('')}</div></button>`;
+    <div class="track${most > 24 ? ' tight' : ''}" style="--n:${most};--first:${most - p.total + 1}">${Array.from({ length: p.total }, (_, i) => `<i${i < p.at ? ' class="on"' : ''}></i>`).join('')}</div></button>`;
 }
 
 function rename(p, refresh) {

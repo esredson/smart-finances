@@ -5,7 +5,7 @@ It has no internet permission: statements never leave the phone.
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard) statements in PDF. Extrato BB and Extrato Bradesco are planned.
 - Chart of past, current and future months, with every purchase, sorting and custom names.
-- Calendar of due dates, with a reminder on the day after if a file is missing.
+- Calendar of closing dates, with a reminder on the day after if a file is missing. The app recognizes the file and its month.
 - Backup export and import.
 
 ## Build
@@ -27,7 +27,7 @@ For each update, raise `versionCode` in `app/src/main/AndroidManifest.xml`.
 
 - `app/src/main/java`: file picker, reminders and the page that hosts the screens.
 - `app/src/main/assets/www`: the screens. To add a feature, create a file in `js/features/` and list it in `js/app.js`.
-- `js/sources.js`: the kinds of file. To support a new one, write its parser and set `parse`.
+- `js/sources.js`: the kinds of file. To support a new one, write its `detect` and `parse`.
 - `js/parser.js` reads the card statement; `js/model.js` does the calculations.
 - `js/state.js`: the saved data, which is also the backup file. When its shape changes, raise `v` and convert older data there.
 

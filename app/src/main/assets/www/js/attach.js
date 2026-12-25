@@ -2,18 +2,13 @@
 import { phone } from './bridge.js';
 import { pdfLines, PasswordNeeded } from './pdf.js';
 import { StatementError } from './parser.js';
-import { source } from './sources.js';
+import { sources } from './sources.js';
 import { addStatement } from './store.js';
-import { fullDate, monthOf, monthYear } from './dates.js';
+import { monthYear } from './dates.js';
 import { openSheet, closeSheet, toast, esc } from './ui.js';
 
-let target = { id: 'card_bb', date: null };
-
-/** date: the due date chosen on the calendar, or null when any statement will do. */
-export function attach(id, date = null) {
-  target = { id, date };
-  phone.pick('pdf');
-}
+/** Any supported file: its kind and month are read from the file itself. */
+export const attach = () => phone.pick('pdf');
 
 export async function fetchPicked() {
   const res = await fetch(`picked?t=${Date.now()}`);
@@ -43,23 +38,21 @@ async function read(bytes, file, password, done) {
     form.querySelector('#pw').focus();
     return;
   }
-  const { id, date } = target, parsed = source(id).parse(lines);
-  const apply = () => {
-    addStatement(id, parsed, file);
-    closeSheet(); done();
-    toast(`${source(id).name}, ${monthYear(parsed.month)} attached`);
-  };
-  if (!date || monthOf(date) === monthOf(parsed.closing)) { apply(); return; }
-  openSheet(`<h2>This file is for another date</h2>
-    <p>You chose ${fullDate(date)}, but this statement closed on ${fullDate(parsed.closing)}.</p>
-    <div class="acts"><button type="button" class="btn" data-do="again">Choose another file</button>
-    <button type="button" class="btn soft" data-do="use">Attach to ${fullDate(parsed.closing)}</button></div>`,
-    { again: () => { closeSheet(); attach(id, date); }, use: apply }, 'File for another date');
+  const kind = sources.find(s => s.detect && s.detect(lines));
+  if (!kind) {
+    throw new StatementError(lines.some(l => /extrato/i.test(l))
+      ? 'This looks like an account statement (extrato). The app can’t read those yet.'
+      : `This isn’t a file the app can read. For now it reads ${sources.filter(s => s.parse).map(s => s.name).join(', ')} statements in PDF.`);
+  }
+  const parsed = kind.parse(lines);
+  const replaced = addStatement(kind.id, parsed, file);
+  closeSheet(); done();
+  toast(`${kind.name}, ${monthYear(parsed.month)} ${replaced ? 'replaced' : 'attached'}`);
 }
 
 function fail(e) {
   if (!(e instanceof StatementError)) console.error(e);
   openSheet(`<h2>Statement not attached</h2><p>${esc(e instanceof StatementError ? e.message : 'Something in this file couldn’t be read. Your installments haven’t changed.')}</p>
     <div class="acts"><button type="button" class="btn" data-do="again">Choose another file</button><button type="button" class="btn soft" data-do="close">Close</button></div>`,
-    { again: () => { closeSheet(); attach(target.id, target.date); } }, 'Statement not attached');
+    { again: () => { closeSheet(); attach(); } }, 'Statement not attached');
 }

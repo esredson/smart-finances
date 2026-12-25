@@ -1,11 +1,13 @@
-// The kinds of file the app knows. To support a new one, give it a parse function.
-import { parseStatement } from './parser.js';
+// The kinds of file the app knows. To support a new one, give it `detect`, which recognizes the
+// file from its lines of text, and `parse`, which reads it.
+// closes: 'statement' when each file gives the next closing date, 'month-end' for the last day of the month.
+import { isStatement, parseStatement } from './parser.js';
 import { esc } from './ui.js';
 
 export const sources = [
-  { id: 'card_bb', name: 'Cartão BB', letters: 'BB', shape: 'card', color: '#2f55c8', parse: parseStatement },
-  { id: 'account_bb', name: 'Extrato BB', letters: 'BB', shape: 'page', color: '#2f55c8', parse: null },
-  { id: 'account_bradesco', name: 'Extrato Bradesco', letters: 'Br', shape: 'page', color: '#a93561', parse: null },
+  { id: 'card_bb', name: 'Cartão BB', letters: 'BB', shape: 'card', color: '#2f55c8', closes: 'statement', detect: isStatement, parse: parseStatement },
+  { id: 'account_bb', name: 'Extrato BB', letters: 'BB', shape: 'page', color: '#2f55c8', closes: 'month-end', parse: null },
+  { id: 'account_bradesco', name: 'Extrato Bradesco', letters: 'Br', shape: 'page', color: '#a93561', closes: 'month-end', parse: null },
 ];
 export const source = id => sources.find(s => s.id === id);
 

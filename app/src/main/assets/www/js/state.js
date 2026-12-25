@@ -4,7 +4,6 @@ import { monthOf } from './dates.js';
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 export const defaults = () => ({
   app: 'smart-finances', v: 2,
-  sources: Object.fromEntries(IDS.map(id => [id, { due: null, edited: false }])),
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
   names: {}, settings: { sort: { by: 'remaining', dir: 'asc' } },
 });
@@ -20,8 +19,6 @@ export function clean(raw) {
   if (raw.v !== 2 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) {
-    const s = raw.sources?.[id];
-    if (s) out.sources[id] = { due: date(s.due), edited: !!s.edited };
     for (const st of Object.values(raw.statements?.[id] || {})) {
       const closing = need(date(st.closing));
       out.statements[id][monthOf(closing)] = {
@@ -45,7 +42,6 @@ function fromV1(old) {
   const out = defaults();
   out.names = old.names; out.settings.sort = old.settings?.sort;
   if (old.statement) {
-    out.sources.card_bb = { due: old.settings.closing, edited: old.settings.closingEdited };
     out.statements.card_bb.only = { ...old.statement, purchases: old.purchases };
   }
   return out;

@@ -10,14 +10,17 @@ const HOLDER = /^(.+?) \(Cart[aã]o (\d{4})\)/;
 
 export class StatementError extends Error {}
 
+const tidy = lines => lines.map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+const CLOSED = /Fatura fechada em (\d{2}\/\d{2}\/\d{4})/;
+
+export const isStatement = lines => { const text = tidy(lines).join('\n'); return CLOSED.test(text) && /ourocard|bb\.com\.br/i.test(text); };
+
 export function parseStatement(lines) {
-  lines = lines.map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  lines = tidy(lines);
   const text = lines.join('\n');
   const find = re => { const m = text.match(re); return m && m[1]; };
 
-  const closed = find(/Fatura fechada em (\d{2}\/\d{2}\/\d{4})/);
-  if (!closed) throw new StatementError('This PDF doesn’t look like an Ourocard statement. Choose the “fatura” file from Banco do Brasil.');
-  const closing = brDate(closed);
+  const closing = brDate(find(CLOSED));
   const next = find(/Fechamento da pr[oó]xima fatura (\d{2}\/\d{2}\/\d{4})/);
   const nextClosing = next ? brDate(next) : addMonths(closing, 1);
   const dueText = find(/Vencimento[\s\S]{0,120}?(\d{2}\/\d{2}\/\d{4})/);
