@@ -1,0 +1,40 @@
+# Smart Finances
+
+An Android app that reads credit card statements on the phone and shows how installments go down month by month.
+It has no internet permission: statements never leave the phone.
+
+- Reads **Cartão BB** (Banco do Brasil Ourocard) statements in PDF. Extrato BB and Extrato Bradesco are planned.
+- Chart of past, current and future months, with every purchase, sorting and custom names.
+- Calendar of due dates, with a reminder on the day after if a file is missing.
+- Backup export and import.
+
+## Build
+
+`./build.sh` makes a signed `SmartFinances.apk` without Android Studio. The packages it needs are listed at the top of the script.
+
+It needs your own signing key, which must stay out of the repository:
+
+```sh
+openssl rand -hex 16 > signing.password
+keytool -genkeypair -keystore signing.keystore -storetype PKCS12 -storepass "$(cat signing.password)" \
+  -alias app -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Smart Finances"
+```
+
+Keep that key safe: Android only installs an update over the current app if it is signed with the same key.
+For each update, raise `versionCode` in `app/src/main/AndroidManifest.xml`.
+
+## Code
+
+- `app/src/main/java`: file picker, reminders and the page that hosts the screens.
+- `app/src/main/assets/www`: the screens. To add a feature, create a file in `js/features/` and list it in `js/app.js`.
+- `js/sources.js`: the kinds of file. To support a new one, write its parser and set `parse`.
+- `js/parser.js` reads the card statement; `js/model.js` does the calculations.
+- `js/state.js`: the saved data, which is also the backup file. When its shape changes, raise `v` and convert older data there.
+
+## Personal data
+
+Never commit statements, backups or the signing key. `.gitignore` blocks the usual file types, but check before each commit.
+
+## Third-party
+
+[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are next to the files.

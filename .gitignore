@@ -1,0 +1,22 @@
+# Signing key: never commit
+*.keystore
+*.jks
+*.p12
+*.password
+
+# Personal data: statements, backups, exports
+*.pdf
+*.csv
+*.xls
+*.xlsx
+*.ofx
+*backup*.json
+seed.json
+
+# Builds
+build/
+*.apk
+*.aab
+*.idsig
+*.zip
+.DS_Store
