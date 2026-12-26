@@ -12,8 +12,10 @@ export function init() {
   if (saved) state = clean(JSON.parse(saved));
   save();
 }
+const listeners = [];
+export const onSave = fn => listeners.push(fn);
 /** Saves everything on the phone and brings the reminders up to date. */
-export function save() { phone.save(JSON.stringify(state)); syncReminders(); }
+export function save() { phone.save(JSON.stringify(state)); syncReminders(); listeners.forEach(fn => fn()); }
 export function replace(next) { state = next; save(); }
 export const pending = () => needed(state, todayIso());
 

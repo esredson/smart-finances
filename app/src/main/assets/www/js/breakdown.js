@@ -1,7 +1,7 @@
 // The chart above the entries: how the month divides by category or by day. Touching it leads to those entries.
 import { brl } from './model.js';
 import { iso, yearOf, dayMonth, weekday } from './dates.js';
-import { esc, icon } from './ui.js';
+import { esc } from './ui.js';
 
 const head = (kind, word, total) => `<h3><i class="dot ${kind}"></i>${word}<b>${brl(total)}</b></h3>`;
 
@@ -64,7 +64,7 @@ export function wireBreakdown(el, groups, m, kept, jump) {
     // Over its day, without leaving the chart at either end.
     big.style.left = `clamp(0px, calc(${(d - 0.5) / n * 100}% - 20px), calc(100% - 40px))`;
     const amounts = [g.expenses ? `<span class="out">${g.expenses < 0 ? '+' : ''}${brl(-g.expenses)}</span>` : '', g.income ? `<span class="plus">+${brl(g.income)}</span>` : ''].join('') || '<span>Nothing counted</span>';
-    card.innerHTML = `<button data-jump><span><b>${weekday(g.key).slice(0, 3)}, ${dayMonth(g.key)}</b><small>See entries</small></span><span class="amounts">${amounts}</span>${icon.fold}</button>`;
+    card.innerHTML = `<button data-jump><span><b>${weekday(g.key).slice(0, 3)}, ${dayMonth(g.key)}</b><small>See entries</small></span><span class="amounts">${amounts}</span></button>`;
     card.firstChild.onclick = go;
     box.setAttribute('aria-valuenow', d);
     box.setAttribute('aria-valuetext', `${dayMonth(g.key)}, expenses ${brl(g.expenses)}, income ${brl(g.income)}`);

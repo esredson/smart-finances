@@ -1,8 +1,10 @@
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const svg = (d, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const icon = {
-  files: svg('<path d="M8 3.500h7L19.500 8v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5.500a2 2 0 0 1 2-2zM9.500 11h6.500M9.500 14.800h4.500"/><path d="M3.500 8v11.500a2 2 0 0 0 2 2h9" opacity=".55"/>'),
-  alert: svg('<path d="M12 4a5.5 5.5 0 0 0-5.5 5.5c0 5-2 6.5-2 6.5h15s-2-1.500-2-6.500A5.500 5.500 0 0 0 12 4zM10 19.500a2.200 2.200 0 0 0 4 0"/>', 21),
+  clip: svg('<path d="M20 11.300l-8.400 8.400a5.300 5.300 0 0 1-7.500-7.500l8.700-8.700a3.500 3.500 0 0 1 5 5l-8.700 8.700a1.800 1.800 0 0 1-2.500-2.500l7.900-7.900"/>'),
+  syncing: svg('<path d="M20 12a8 8 0 0 1-14 5.300M4 12a8 8 0 0 1 14-5.300"/><path d="M18.500 3v4h-4M5.500 21v-4h4"/>'),
+  synced: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8z"/><path d="M9.300 14l2 2 3.700-3.700"/>'),
+  unsynced: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8z"/><path d="M12 10.500v3M12 15.800v.1"/>'),
   flow: svg('<path d="M8 20V5M3.500 9.500L8 5l4.500 4.500M16 4v15M11.500 14.500L16 19l4.500-4.500"/>'),
   clock: svg('<circle cx="12" cy="12" r="8.500" stroke-width="2.600"/><path d="M12 7.500V12l3 2" stroke-width="2.600"/>', 14),
   steps: svg('<path d="M4 20V5h4.500v5H13v5h4.500v5z"/><path d="M3 20h18"/>'),
@@ -11,7 +13,7 @@ export const icon = {
   bang: svg('<path d="M12 5v8.500M12 18.500v.1" stroke-width="3.600"/>', 12),
   left: svg('<path d="M14.500 5.500L8 12l6.500 6.500"/>'),
   chevron: svg('<path d="M9 6l6 6-6 6"/>', 20),
-  fold: svg('<path d="M6 9.500l6 6 6-6"/>', 20),
+  remove: svg('<path d="M7 7l10 10M17 7L7 17"/>', 20),
   plus: svg('<path d="M12 6v12M6 12h12"/>', 20),
   toTop: svg('<path d="M12 19V6M6 11.500L12 5.500l6 6"/>', 22),
   up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 15),

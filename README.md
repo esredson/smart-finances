@@ -1,7 +1,7 @@
 # Smart Finances
 
 An Android app that reads bank files on the phone and shows income, expenses and how installments go down month by month.
-It has no internet permission: statements never leave the phone.
+Files are read on the phone. The app only goes online to sync with Google Drive, if someone connects it.
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
 - Transfers between those accounts are recognized and left out of the totals.
@@ -12,6 +12,7 @@ It has no internet permission: statements never leave the phone.
 - An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Backup export and import.
+- Sync with Google Drive, alone or with other people, by sharing a Drive folder.
 
 ## Build
 
@@ -28,12 +29,28 @@ keytool -genkeypair -keystore signing.keystore -storetype PKCS12 -storepass "$(c
 Keep that key safe: Android only installs an update over the current app if it is signed with the same key.
 For each update, raise `versionCode` in `app/src/main/AndroidManifest.xml`.
 
+## Google Drive
+
+Syncing stays hidden until the app has an identity with Google. In the [Google Cloud console](https://console.cloud.google.com):
+
+1. Create a project and enable the **Google Drive API** and the **Google Picker API**.
+2. In **Google Auth Platform**, fill in the app's name and contact, choose **External**, and then **Publish app**. While it's in
+   testing, only the test users you list can sign in, and they have to do it again every 7 days. Don't choose Personal:
+   it only works for one Google account and can't be changed later.
+3. In **Clients**, create one of type **Android**, with package `com.smartfinances.app` and the SHA-1 of your signing key
+   (`keytool -list -v -keystore signing.keystore`). In its advanced settings, enable the custom URI scheme.
+4. Put its client ID in `app/src/main/assets/www/js/sync/config.js`. It isn't a secret.
+
+The only permission asked for is `drive.file`: the files and folders the person chooses, and what the app creates.
+
 ## Code
 
 - `app/src/main/java`: file picker, reminders and the page that hosts the screens.
 - `app/src/main/assets/www`: the screens. To add a feature, create a file in `js/features/` and list it in `js/app.js`.
 - `js/sources.js`: the kinds of file. To support a new one, write its `detect` and `parse`.
 - `js/parsers/`: one reader for each kind of file, each checked against the bank's own totals. `js/model.js` does the calculations.
+- `js/sync/`: `merge.js` joins two copies item by item, `drive.js` talks to Google, `sync.js` decides when. `Net.java` only lets
+  requests out to Google.
 - `js/state.js`: the saved data, which is also the backup file. When its shape changes, raise `v` and convert older data there.
 
 ## Personal data

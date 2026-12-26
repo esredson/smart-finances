@@ -4,6 +4,7 @@ import { clean } from './state.js';
 import { replace } from './store.js';
 import { fetchPicked } from './attach.js';
 import { todayIso } from './dates.js';
+import { connected } from './sync/sync.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 
 export const exportBackup = () => phone.exportBackup(`Smart Finances backup ${todayIso()}.json`);
@@ -21,7 +22,7 @@ export async function onBackup(done) {
   }
   const all = Object.values(next.statements).flatMap(Object.values), names = Object.keys(next.names).length;
   const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  openSheet(`<h2>Replace your data with this backup?</h2><p>It has ${count(all.length, 'attached file')}, ${count(names, 'custom name')} and ${next.categories.length} ${next.categories.length === 1 ? 'category' : 'categories'}. Everything in the app now will be replaced.</p>
+  openSheet(`<h2>Replace your data with this backup?</h2><p>It has ${count(all.length, 'attached file')}, ${count(names, 'custom name')} and ${next.categories.length} ${next.categories.length === 1 ? 'category' : 'categories'}. Everything in the app now will be replaced${connected() ? ', and also the shared data in Google Drive' : ''}.</p>
     <div class="acts"><button type="button" class="btn" data-do="use">Replace with backup</button><button type="button" class="btn soft" data-do="close">Keep current data</button></div>`,
     { use: () => { replace(next); closeSheet(); done(); toast('Backup imported'); } }, 'Import backup');
 }

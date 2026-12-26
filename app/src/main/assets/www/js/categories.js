@@ -65,6 +65,7 @@ function editCategory(category, done, back) {
   const form = openSheet(`<div class="scroll"><div class="edithead"><button type="button" class="round" data-do="back" aria-label="Back">${icon.left}</button><h2>${category ? 'Change category' : 'New category'}</h2></div>
     <div class="namerow"><span id="preview"></span><input class="field" id="catname" aria-label="Category name" placeholder="Category name" value="${esc(category?.name || '')}" maxlength="40" autocomplete="off" autocapitalize="sentences"></div>
     <p class="wrong" id="wrong" role="alert"></p>
+    ${category ? '<div id="names"></div><h3 class="iconhead">Icon</h3>' : ''}
     <input class="field small" id="find" type="search" aria-label="Search icons" placeholder="Search icons, like “car” or “food”" autocomplete="off">
     <div id="icons"></div></div>
     <div class="foot ${category ? 'pairbtn' : ''}">${category ? '<button type="button" class="btn bad" data-do="remove">Delete</button>' : ''}<button class="btn">${category ? 'Save changes' : 'Create category'}</button></div>`,
@@ -85,6 +86,21 @@ function editCategory(category, done, back) {
   $('find').oninput = show;
   // Enter in the search box hides the keyboard instead of saving.
   $('find').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('find').blur(); } };
+  // Names whose new entries come straight here. Removing one is saved right away and leaves existing entries as they are.
+  const showNames = () => {
+    const names = Object.keys(state.sameName).filter(n => state.sameName[n] === category.id).map(n => {
+      const like = namedLike(state, n);
+      return { n, shown: like.length ? nameOf(state, like[0]) : n, count: like.length };
+    }).sort((a, b) => a.shown.localeCompare(b.shown));
+    $('names').innerHTML = `<h3>Names that always get this category</h3>${names.length
+      ? names.map(x => `<div class="nameitem"><span>${esc(x.shown)}<small>${count(x.count, 'entry')}</small></span><button type="button" class="round" data-name="${esc(x.n)}" aria-label="Remove ${esc(x.shown)}">${icon.remove}</button></div>`).join('')
+      : '<p>None. To add one, choose this category for an entry and check “Use it for everything with this name”.</p>'}`;
+    $('names').querySelectorAll('[data-name]').forEach(b => { b.onclick = () => {
+      delete state.sameName[b.dataset.name];
+      save(); showNames(); toast('Removed. Entries already in this category stay.');
+    }; });
+  };
+  if (category) showNames();
   preview(); show();
   if (!category) $('catname').focus();
 

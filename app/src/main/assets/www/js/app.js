@@ -1,9 +1,10 @@
-import { phone } from './bridge.js';
+import { phone, answered } from './bridge.js';
 import { init, pending } from './store.js';
 import { closeSheet, sheetOpen } from './ui.js';
 import { onPdf } from './attach.js';
 import { onBackup, onExported } from './backup.js';
 import { openFiles } from './files.js';
+import * as drive from './sync/sync.js';
 import { cashflow } from './features/cashflow.js';
 import { installments } from './features/installments.js';
 import { settings } from './features/settings.js';
@@ -37,14 +38,18 @@ window.app = {
     document.documentElement.style.setProperty('--bottom', bottom + 'px');
   },
   back() { if (sheetOpen()) { closeSheet(); return true; } if (current !== features[0]) { go(features[0].id); return true; } return false; },
-  resumed() { if (!sheetOpen()) refresh(); },
+  resumed() { if (!sheetOpen()) refresh(); drive.sync(true); },
+  answered,
+  signedIn(uri) { drive.signedIn(uri); },
   picked(kind) { if (kind === 'backup') onBackup(restart); else onPdf(restart); },
   exported(ok) { onExported(ok); },
   reminderTapped() { go(features[0].id); openFiles(); },
 };
 app.insets(...phone.insets().split(',').map(Number));
+drive.start(refresh); // before the first drawing, which shows its sign
 refresh();
 setInterval(() => { if (!sheetOpen() && current !== settings && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
 const action = phone.launchAction();
 if (action.startsWith('picked')) app.picked(action.split(':')[1]); else if (action === 'reminder') app.reminderTapped();
+else if (action.startsWith('signedin:')) app.signedIn(action.slice(9));
 else if (action === 'exported' || action === 'failed') app.exported(action === 'exported');

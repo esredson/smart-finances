@@ -66,17 +66,14 @@ function facts(m) {
 function list(m) {
   if (!m.active.length) return `<section><h3 class="group">No installments in ${monthYear(m.month)}</h3></section>`;
   const off = m.active.filter(p => p.off).length, n = m.active.length - off;
-  const holders = new Set(m.active.map(p => p.holder)).size > 1, most = Math.max(...m.active.map(p => p.total));
+  const holders = new Set(m.active.map(p => p.holder)).size > 1;
   return `<section><h3 class="group">${n} ${n === 1 ? 'purchase' : 'purchases'} in ${monthYear(m.month)}${off ? `, ${off} ignored` : ''}</h3>
-    ${control('Sort by', sorts, 'sort')}${sorted(m.active, sorts, 'sort').map(p => row(p, holders, most)).join('')}</section>`;
+    ${control('Sort by', sorts, 'sort')}${sorted(m.active, sorts, 'sort').map(p => row(p, holders)).join('')}</section>`;
 }
 
-// Bars have the same size for every purchase: the one with the most installments (`most`) fills the width.
-// They are aligned to the right, so the installments still to go line up.
-function row(p, holders, most) {
+function row(p, holders) {
   const left = p.total - p.at, name = esc(nameOf(state, p));
   return `<div class="item${p.off ? ' off' : ''}">${tile(p)}<button class="body" data-id="${esc(p.id)}" aria-label="${name}, ${brl(p.cents)}, installment ${p.at} of ${p.total}, ${brl(p.cents * p.total)} in total${p.off ? ', ignored' : ''}">
     <div class="r"><div class="n"><span>${name}</span></div><div class="v">${brl(p.cents)}</div></div>${original(p)}
-    <div class="r s"><span>${p.at} of ${p.total}, ${left ? `${left} to go` : 'last one'}${holders ? `, ${esc(p.holder)}` : ''}</span><span>${brl(p.cents * p.total)} total</span></div>
-    <div class="track${most > 24 ? ' tight' : ''}" style="--n:${most};--first:${most - p.total + 1}">${Array.from({ length: p.total }, (_, i) => `<i${i < p.at ? ' class="on"' : ''}></i>`).join('')}</div></button></div>`;
+    <div class="r s"><span>${p.at} of ${p.total}, ${left ? `${left} to go` : 'last one'}${holders ? `, ${esc(p.holder)}` : ''}</span><span>${brl(p.cents * p.total)} total</span></div></button></div>`;
 }

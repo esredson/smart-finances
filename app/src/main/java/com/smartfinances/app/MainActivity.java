@@ -21,6 +21,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -59,6 +61,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true); // the page never goes online by itself, only through Net
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setTextZoom(Math.round(100 * Math.min(1.3f, getResources().getConfiguration().fontScale)));
         web.addJavascriptInterface(new Bridge(this), "Bridge");
@@ -95,6 +98,12 @@ public class MainActivity extends Activity {
     }
 
     private void readIntent(Intent i) {
+        if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null
+                && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            String uri = i.getData().toString();
+            post("signedin:" + uri, "app.signedIn(" + JSONObject.quote(uri) + ")");
+            return;
+        }
         if (i != null && i.getBooleanExtra(Reminder.EXTRA_REMINDER, false)
                 && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) post("reminder", "app.reminderTapped()");
     }
@@ -141,6 +150,25 @@ public class MainActivity extends Activity {
         ((FrameLayout) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();
+    }
+
+    // Going online
+
+    void openInBrowser(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "This phone has no browser to sign in with", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void answered(final String id, final int status) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (isDestroyed()) Net.ANSWERS.remove(id);
+                else web.evaluateJavascript("window.app&&app.answered(" + JSONObject.quote(id) + "," + status + ")", null);
+            }
+        });
     }
 
     // Choosing and saving files
@@ -271,6 +299,10 @@ public class MainActivity extends Activity {
             if (!HOST.equals(u.getHost()) || path == null) return missing();
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
+            if (path.equals("/answer")) {
+                byte[] bytes = Net.ANSWERS.remove(String.valueOf(u.getQueryParameter("id")));
+                return bytes == null ? missing() : new WebResourceResponse("application/json", "utf-8", 200, "OK", headers, new ByteArrayInputStream(bytes));
+            }
             if (path.equals("/picked")) {
                 byte[] bytes = picked;
                 picked = null;
