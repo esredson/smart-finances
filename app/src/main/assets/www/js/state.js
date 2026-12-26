@@ -11,18 +11,22 @@
 //   current, total: only for installments.
 // names[key] = the name the person gave, used everywhere.
 // categories = [{ id, name, icon }], and categoryOf[entry id] = category id.
+// sameName[name in lower case] = category id, for new entries with that name. Only for names the person asked to extend.
 // ignored[id] = true or false, chosen by the person.
 import { monthOf } from './dates.js';
 import { hasIcon } from './icons.js';
 
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['savings', 'pays-card', 'card-paid'];
-const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['day', 'category'], flowSort: ['date', 'value', 'category'] };
+const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
-  app: 'smart-finances', v: 4,
+  app: 'smart-finances', v: 5,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
-  names: {}, categories: [], categoryOf: {}, ignored: {},
-  settings: { sort: { by: 'remaining', dir: 'asc' }, group: { by: 'day', dir: 'desc' }, flowSort: { by: 'value', dir: 'desc' } },
+  names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {},
+  settings: {
+    sort: { by: 'remaining', dir: 'asc' }, group: { by: 'category', dir: 'desc' },
+    sortInCategory: { by: 'date', dir: 'desc' }, sortInDay: { by: 'value', dir: 'desc' },
+  },
 });
 
 const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) ? s : null;
@@ -44,7 +48,9 @@ export function clean(raw) {
   if (raw.v === 1) raw = fromV1(raw);
   if (raw.v === 2) raw = fromV2(raw);
   if (raw.v === 3) raw = fromV3(raw);
-  if (raw.v !== 4 || raw.app !== 'smart-finances') throw new Error('invalid data');
+  // Version 1.5 had other defaults for the cash flow. Everything else is the same.
+  if (raw.v === 4) raw = { ...raw, v: 5, settings: { sort: raw.settings?.sort } };
+  if (raw.v !== 5 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) for (const st of Object.values(raw.statements?.[id] || {})) {
     const closing = need(date(st.closing));
@@ -58,14 +64,12 @@ export function clean(raw) {
   for (const c of raw.categories || []) out.categories.push({ id: need(text(c.id, 40)), name: need(text(c.name, 40)), icon: hasIcon(c.icon) ? c.icon : 'tag' });
   const ids = new Set(out.categories.map(c => c.id));
   for (const [id, c] of Object.entries(raw.categoryOf || {})) if (ids.has(c)) out.categoryOf[id] = c;
+  for (const [name, c] of Object.entries(raw.sameName || {})) if (ids.has(c)) out.sameName[name] = c;
   for (const [id, v] of Object.entries(raw.ignored || {})) if (typeof v === 'boolean') out.ignored[id] = v;
   for (const [k, allowed] of Object.entries(SORTS)) {
     const s = raw.settings?.[k];
     if (s && allowed.includes(s.by)) out.settings[k] = { by: s.by, dir: s.dir === 'desc' ? 'desc' : 'asc' };
   }
-  // Grouping and sorting by the same thing says nothing.
-  const { group, flowSort } = out.settings;
-  if ((group.by === 'day' ? 'date' : 'category') === flowSort.by) out.settings.flowSort = { by: 'value', dir: 'desc' };
   return out;
 }
 

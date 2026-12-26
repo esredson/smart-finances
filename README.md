@@ -5,8 +5,8 @@ It has no internet permission: statements never leave the phone.
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard) and **Extrato BB** (checking account) files in PDF. Extrato Bradesco is planned.
 - Income and expenses by month, from every attached file, without counting card payments or automatic savings twice.
-- Entries grouped by day or category, with each group's share of the month.
-- Your own categories, each with an icon. Entries with the same name follow.
+- Entries grouped by category or day, under a chart that leads to each group.
+- Your own categories, each with an icon, for one entry or for everything with the same name.
 - Installments of past, current and future months, on the day each one is charged.
 - An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.

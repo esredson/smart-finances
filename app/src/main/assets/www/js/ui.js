@@ -13,6 +13,7 @@ export const icon = {
   chevron: svg('<path d="M9 6l6 6-6 6"/>', 20),
   fold: svg('<path d="M6 9.500l6 6 6-6"/>', 20),
   plus: svg('<path d="M12 6v12M6 12h12"/>', 20),
+  toTop: svg('<path d="M12 19V6M6 11.500L12 5.500l6 6"/>', 22),
   up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 15),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 15),
   file: svg('<path d="M13.500 3.500H7.500a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.500zM13.500 3.500v5h5M12 17v-5M9.800 14l2.200-2.200 2.200 2.200"/>', 21),
@@ -35,11 +36,8 @@ export function openSheet(html, on = {}, label = '') {
   return form;
 }
 let timer;
-/** action: { label, run } adds a button, and keeps the message longer. */
-export function toast(text, action = null) {
+export function toast(text) {
   const t = document.getElementById('toast');
-  t.innerHTML = `<span>${esc(text)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
-  if (action) t.querySelector('button').onclick = () => { t.classList.remove('on'); action.run(); };
-  t.classList.add('on');
-  clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), action ? 8000 : 3600);
+  t.textContent = text; t.classList.add('on');
+  clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 3600);
 }

@@ -43,30 +43,37 @@ function withIds(purchases, known) {
 // Names and categories
 
 export const nameOf = (state, e) => state.names[e.key] || e.raw;
-export function setName(state, e, name) { if (name && name !== e.raw) state.names[e.key] = name; else delete state.names[e.key]; }
+export function setName(state, e, name) {
+  const before = plain(nameOf(state, e));
+  if (name && name !== e.raw) state.names[e.key] = name; else delete state.names[e.key];
+  // A category extended to the old name goes on with the new one, unless that one has its own.
+  const after = plain(nameOf(state, e));
+  if (state.sameName[before]) state.sameName[after] ??= state.sameName[before];
+  followNames(state, namedLike(state, nameOf(state, e)));
+}
 
 const everyEntry = state => Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries);
-const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const plain = name => name.trim().toLowerCase();
 /** Every entry, in any month, that is shown with this name. */
 export function namedLike(state, name) {
-  return [...new Map(everyEntry(state).filter(e => same(nameOf(state, e), name)).map(e => [e.id, e])).values()];
+  return [...new Map(everyEntry(state).filter(e => plain(nameOf(state, e)) === plain(name)).map(e => [e.id, e])).values()];
 }
 export const categoryOf = (state, e) => state.categories.find(c => c.id === state.categoryOf[e.id]) || null;
 
-/** Puts an entry in a category, and with it the ones with the same name that had none. Returns how many others changed. */
-export function setCategory(state, e, id) {
-  if (!id) { delete state.categoryOf[e.id]; return 0; }
-  state.categoryOf[e.id] = id;
-  const others = namedLike(state, nameOf(state, e)).filter(x => !state.categoryOf[x.id]);
-  others.forEach(x => { state.categoryOf[x.id] = id; });
-  return others.length;
+/**
+ * Puts an entry in a category, or in none with an empty id. all: also every other entry with the same name,
+ * whatever category they had, and the ones in files still to come. Returns how many entries it was for.
+ */
+export function setCategory(state, e, id, all) {
+  const name = nameOf(state, e), entries = all ? namedLike(state, name) : [e];
+  for (const x of entries) if (id) state.categoryOf[x.id] = id; else delete state.categoryOf[x.id];
+  if (all) { if (id) state.sameName[plain(name)] = id; else delete state.sameName[plain(name)]; }
+  return entries.length;
 }
-/** Gives these entries, if they have none, the category of others with the same name. */
-export function inheritCategory(state, entries) {
-  const known = new Map();
-  for (const e of everyEntry(state)) if (state.categoryOf[e.id]) known.set(nameOf(state, e).trim().toLowerCase(), state.categoryOf[e.id]);
+/** Gives these entries, if they have none, the category the person extended to their name. */
+export function followNames(state, entries) {
   for (const e of entries) {
-    const id = known.get(nameOf(state, e).trim().toLowerCase());
+    const id = state.sameName[plain(nameOf(state, e))];
     if (id && !state.categoryOf[e.id]) state.categoryOf[e.id] = id;
   }
 }

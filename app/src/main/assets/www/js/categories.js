@@ -21,27 +21,23 @@ export function wireTiles(el, entries, refresh) {
 /** Sorting by category: alphabetical, with uncategorized entries always at the end. */
 export const byCategory = { label: 'Category', first: 'asc', value: e => (categoryOf(state, e)?.name || '').toLowerCase(), last: e => !categoryOf(state, e) };
 
-export function chooseCategory(e, refresh) {
-  const now = categoryOf(state, e), name = nameOf(state, e);
+export function chooseCategory(e, refresh, extend = false) {
+  const now = categoryOf(state, e), name = nameOf(state, e), others = namedLike(state, name).length - 1;
   const form = openSheet(`<div class="scroll"><h2>Choose a category</h2><p>${esc(name)}, ${brl(e.cents)}</p>
+    <label class="extend"><input type="checkbox" id="extend"${extend ? ' checked' : ''}><span>Use it for everything with this name<small>${others ? `${others} more now, even in another category, and` : 'For now this is the only one, but also'} new ones in future files</small></span></label>
     <div class="cats">${byName().map(c => `<button type="button" data-pick="${esc(c.id)}" aria-pressed="${c === now}">${sign(c)}<span>${esc(c.name)}</span></button>`).join('')}
       ${now ? `<button type="button" data-pick="">${sign(null)}<span>No category</span></button>` : ''}</div>
     ${state.categories.length ? '' : '<p>You have no categories yet. Create the first one here, or start from the suggestions in Settings.</p>'}</div>
     <div class="foot"><button type="button" class="btn soft" data-do="add">${icon.plus}New category</button></div>`,
-  { add: () => editCategory(null, c => pick(c.id), () => chooseCategory(e, refresh)) }, 'Choose a category');
+  { add: () => { const all = wanted(); editCategory(null, c => pick(c.id, all), () => chooseCategory(e, refresh, all)); } }, 'Choose a category');
   form.classList.add('tall');
-  form.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => pick(b.dataset.pick); });
+  const wanted = () => form.querySelector('#extend').checked;
+  form.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => pick(b.dataset.pick, wanted()); });
 
-  function pick(id) {
-    const others = setCategory(state, e, id), c = categoryOf(state, e);
+  function pick(id, all) {
+    const n = setCategory(state, e, id, all), c = categoryOf(state, e);
     save(); closeSheet(); refresh();
-    if (!c) { toast('Category removed'); return; }
-    // Others with this name keep a category they already had, unless the person wants them all to change.
-    const different = namedLike(state, name).filter(x => x.id !== e.id && state.categoryOf[x.id] !== id);
-    toast(others ? `${c.name}, and ${others} more with this name` : c.name, different.length ? {
-      label: `Change ${different.length} more`,
-      run: () => { different.forEach(x => { state.categoryOf[x.id] = id; }); save(); refresh(); toast(`${c.name}, ${different.length} more changed`); },
-    } : null);
+    toast(`${c ? c.name : 'Category removed'}${n > 1 ? `, ${n} entries` : ''}`);
   }
 }
 
@@ -110,6 +106,7 @@ function editCategory(category, done, back) {
       yes: () => {
         state.categories = state.categories.filter(c => c !== category);
         for (const [id, c] of Object.entries(state.categoryOf)) if (c === category.id) delete state.categoryOf[id];
+        for (const [n, c] of Object.entries(state.sameName)) if (c === category.id) delete state.sameName[n];
         save(); done();
       } }, 'Delete category');
   }

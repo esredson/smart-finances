@@ -1,6 +1,6 @@
 // The panel for one entry, the same on every screen: rename it, give it a category, or leave it out of the totals.
 import { state, save } from './store.js';
-import { nameOf, setName, namedLike, inheritCategory, isIgnored, setIgnored, autoReason, categoryOf, brl } from './model.js';
+import { nameOf, setName, isIgnored, setIgnored, autoReason, categoryOf, brl } from './model.js';
 import { fullDate } from './dates.js';
 import { source } from './sources.js';
 import { sign, chooseCategory } from './categories.js';
@@ -32,7 +32,6 @@ export function openEntry(e, { src, day, refresh }) {
   function rename(v = form.querySelector('#name').value.trim()) {
     if ((v || e.raw) === name) return false;
     setName(state, e, v);
-    inheritCategory(state, namedLike(state, nameOf(state, e)));
     save();
     return true;
   }
