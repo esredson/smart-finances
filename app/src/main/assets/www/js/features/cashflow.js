@@ -30,8 +30,8 @@ export const cashflow = {
     if (!months.length) {
       const again = cardStatements(state).length;
       el.innerHTML = `${header('Cash flow')}<section class="empty"><h2>See what comes in and goes out</h2><p>${again
-        ? 'Attach your Cartão BB file again: until now the app only kept its installments. You can also attach an Extrato BB.'
-        : 'Attach a Cartão BB or Extrato BB file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button></section>`;
+        ? 'Attach your Cartão BB file again: until now the app only kept its installments. You can also attach your Extratos.'
+        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button></section>`;
     } else {
       const current = (months.find(m => m.month === today) || months[months.length - 1]).month;
       const m = months.find(x => x.month === selected) || months.find(x => x.month === current);
@@ -123,7 +123,7 @@ function wireList(el, m) {
 
 function row(e) {
   const name = esc(nameOf(state, e)), out = e.flow === 'out', value = `${out ? '' : '+'}${brl(e.cents)}`, byDay = state.settings.group.by === 'day';
-  const about = [byDay ? '' : dayMonth(e.day), e.flow === 'refund' ? 'Refund' : '', e.type && e.type !== e.raw ? e.type : e.type ? e.place || e.src.name : e.src.name, e.holder, e.total ? `${e.current} of ${e.total}` : ''].filter(Boolean).join(', ');
+  const about = [byDay ? '' : dayMonth(e.day), e.flow === 'refund' ? 'Refund' : '', e.src.name, e.type && e.type !== e.raw ? e.type : e.place, e.holder, e.total ? `${e.current} of ${e.total}` : ''].filter(Boolean).join(', ');
   return `<div class="item slim${byDay ? '' : ' bare'}${e.off ? ' off' : ''}">${byDay ? tile(e) : ''}<button class="body" data-id="${esc(e.id)}" aria-label="${name}, ${value}, ${esc(about)}${e.off ? ', not counted' : ''}">
     <div class="r"><div class="n"><span>${name}</span></div><div class="v${out ? '' : ' plus'}">${value}</div></div>${original(e)}
     <div class="s">${esc(e.off && e.reason ? `${byDay ? '' : `${dayMonth(e.day)}, `}${e.reason}` : about)}</div></button></div>`;

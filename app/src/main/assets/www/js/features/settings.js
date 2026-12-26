@@ -11,7 +11,7 @@ export const settings = {
     el.innerHTML = `<header class="head"><h1>Settings</h1></header><div class="set">
       <button class="row" id="categories"><div>Categories<small>${state.categories.length ? `${state.categories.length} created` : 'Create categories and choose their icons'}</small></div>${icon.chevron}</button>
       <h2>Reminders</h2>
-      <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. Extrato BB closes on the last day of the month.</p>
+      <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. The Extratos close on the last day of the month.</p>
       ${phone.canNotify() ? '<button class="row" id="test"><div>Send a test notification</div></button>'
         : '<button class="row" id="allow"><div>Turn on notifications<small>They’re off, so reminders only show inside the app</small></div></button>'}
       <h2>Backup</h2>

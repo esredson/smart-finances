@@ -3,7 +3,8 @@
 An Android app that reads bank files on the phone and shows income, expenses and how installments go down month by month.
 It has no internet permission: statements never leave the phone.
 
-- Reads **Cartão BB** (Banco do Brasil Ourocard) and **Extrato BB** (checking account) files in PDF. Extrato Bradesco is planned.
+- Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
+- Transfers between those accounts are recognized and left out of the totals.
 - Income and expenses by month, from every attached file, without counting card payments or automatic savings twice.
 - Entries grouped by category or day, under a chart that leads to each group.
 - Your own categories, each with an icon, for one entry or for everything with the same name.

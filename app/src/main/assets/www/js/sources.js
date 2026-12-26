@@ -3,11 +3,14 @@
 // closes: 'statement' when each file gives the next closing date, 'month-end' for the last day of the month.
 import { isCard, parseCard } from './parsers/card_bb.js';
 import { isAccount, parseAccount } from './parsers/account_bb.js';
+import { isBradesco, parseBradesco } from './parsers/account_bradesco.js';
 
 export const sources = [
   { id: 'card_bb', name: 'Cartão BB', closes: 'statement', detect: isCard, parse: parseCard },
   { id: 'account_bb', name: 'Extrato BB', closes: 'month-end', detect: isAccount, parse: parseAccount },
-  { id: 'account_bradesco', name: 'Extrato Bradesco', closes: 'month-end' },
+  { id: 'account_bradesco', name: 'Extrato Bradesco', closes: 'month-end', detect: isBradesco, parse: parseBradesco },
 ];
 export const readable = sources.filter(s => s.parse);
+/** "A, B and C" */
+export const namesOf = list => list.map(s => s.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 export const source = id => sources.find(s => s.id === id);

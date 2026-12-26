@@ -1,6 +1,6 @@
 // Reads a Banco do Brasil checking account statement ("Extrato de Conta Corrente").
 import { addDays, addMonths, iso, monthOf } from '../dates.js';
-import { StatementError, toCents, brDate } from './common.js';
+import { StatementError, toCents, brDate, person } from './common.js';
 
 const PERIOD = /Per[ií]odo: (\d{2})(?:\/(\d{2}))?(?:\/(\d{4}))? a (\d{2})\/(\d{2})\/(\d{4})/;
 const VALUE = /^([\d.]+,\d{2}) \(([+-])\)$/;
@@ -52,13 +52,7 @@ export function parseAccount(lines) {
   }
   return {
     closing: addDays(addMonths(iso(+y2, +m2, 1), 1), -1), month: monthOf(to), from, to, entries,
+    owner: (lines.map(l => l.text.match(/^Cliente: ([^*]+)/)).find(Boolean)?.[1] || '').trim(),
     check: balance === null ? null : { read: sum, stated: balance },
   };
-}
-
-/** "01/12 07:12 00000000000 NAME" has a time and a document number before the name, which may be cut short. */
-function person(s) {
-  s = s.replace(/^\d{2}\/\d{2} \d{2}:\d{2} ?/, '');
-  const m = s.match(/^(\d{2}\.\d{3}\.\d{3}(?:\/\d{4}-\d{2})?|\d{9,14}) (.*)$/);
-  return m ? { id: m[1].replace(/\D/g, '').replace(/^0+/, ''), name: m[2].trim() } : { id: '', name: s.trim() };
 }
