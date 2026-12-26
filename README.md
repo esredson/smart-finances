@@ -31,7 +31,7 @@ For each update, raise `versionCode` in `app/src/main/AndroidManifest.xml`.
 
 ## Google Drive
 
-Syncing stays hidden until the app has an identity with Google. In the [Google Cloud console](https://console.cloud.google.com):
+The client ID here only works with the original signing key. If you sign the app with your own, you need your own ID. In the [Google Cloud console](https://console.cloud.google.com):
 
 1. Create a project and enable the **Google Drive API** and the **Google Picker API**.
 2. In **Google Auth Platform**, fill in the app's name and contact, choose **External**, and then **Publish app**. While it's in
