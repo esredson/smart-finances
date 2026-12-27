@@ -83,7 +83,6 @@ export function followNames(state, entries) {
 // What counts
 
 const reasons = {
-  savings: 'Moved to or from your automatic savings',
   'card-paid': 'Payment of the previous card statement',
   'pays-card': 'Its purchases are already counted from Cartão BB',
 };

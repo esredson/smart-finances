@@ -1,8 +1,9 @@
 // Entries the person adds by hand: the form to create, change or delete one.
 import { state, save } from './store.js';
-import { isIgnored, setIgnored, categoryOf, followNames, brl } from './model.js';
+import { isIgnored, categoryOf, followNames, brl } from './model.js';
 import { addDays, addMonths, iso, monthOf, todayIso, yearOf } from './dates.js';
 import { sign, pickCategory } from './categories.js';
+import { askIgnore } from './entry.js';
 import { esc, icon, openSheet, closeSheet, toast } from './ui.js';
 
 /** "1.234,56", "1,234.56", "1234,5" or "1234": the last mark followed by one or two digits starts the cents. Null if it isn't a value. */
@@ -37,7 +38,7 @@ export function openManual(entry, day, done, draft = null) {
     <button class="btn">${entry ? 'Save changes' : 'Add entry'}</button>
     ${entry ? `<div class="acts two"><button type="button" class="btn soft" data-do="ignore">${off ? 'Count it' : 'Ignore'}</button><button type="button" class="btn bad" data-do="remove">Delete</button></div>` : ''}`,
   { submit, remove, category: () => { const now = typed(); pickCategory(now.category, id => openManual(entry, day, done, { ...now, category: id }), () => openManual(entry, day, done, now)); },
-    ignore: () => { setIgnored(state, entry, !off, false); finish(monthOf(entry.date), off ? 'Counted in the totals' : 'Left out of the totals'); } }, entry ? 'Change entry' : 'New entry');
+    ignore: () => askIgnore(entry, !off, text => finish(monthOf(entry.date), text)) }, entry ? 'Change entry' : 'New entry');
   const $ = id => form.querySelector('#' + id);
   const typed = () => ({ ...d, amount: $('amount').value, name: $('mname').value, date: $('mdate').value });
   form.querySelectorAll('[data-flow]').forEach(b => { b.onclick = () => {

@@ -63,7 +63,6 @@ export function parseBradesco(lines) {
     entries.push({
       date: r.date, doc: r.doc, type, raw: who.name || type, place: plain ? detail : '', ...(who.id ? { party: who.id } : {}),
       cents, flow: out ? 'out' : 'in',
-      ...(/(APLIC|RESGATE|BX).*(INVEST|POUP)/i.test(type) ? { auto: 'savings' } : {}),
     });
   }
   // The file doesn't state its period: the app gives one month, up to the day the file was made.

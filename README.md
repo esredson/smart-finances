@@ -5,7 +5,7 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
 - Entries added by hand, for what isn't on any file.
-- Income and expenses by month, from every attached file, leaving out card payments and automatic savings.
+- Income and expenses by month, from every attached file, without counting card payments twice.
 - Entries grouped by category or day, under a chart that leads to each group.
 - Your own categories, each with an icon, for one entry or for everything with the same name.
 - Installments of past, current and future months, on the day each one is charged.

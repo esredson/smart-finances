@@ -47,7 +47,7 @@ export function parseAccount(lines) {
     entries.push({
       date: r.date, doc: r.doc, type, raw: cash || !who.name ? type : who.name, place: cash ? who.name : '',
       ...(who.id ? { party: who.id } : {}), cents, flow: signed < 0 ? 'out' : 'in',
-      ...(/Rende F[aá]cil/i.test(type) ? { auto: 'savings' } : /^Pagto cart[aã]o/i.test(type) ? { auto: 'pays-card' } : {}),
+      ...(/^Pagto cart[aã]o/i.test(type) ? { auto: 'pays-card' } : {}),
     });
   }
   return {

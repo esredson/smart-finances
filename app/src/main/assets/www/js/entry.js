@@ -9,6 +9,18 @@ import { esc, icon, openSheet, closeSheet, toast } from './ui.js';
 /** The original name, for entries that were renamed. */
 export const original = e => (nameOf(state, e) === e.raw ? '' : `<div class="o">${esc(e.raw)}</div>`);
 
+/**
+ * Leaves an entry out of the totals or counts it again: only this one, or everything with its name.
+ * value: true to leave it out. done(text) runs after.
+ */
+export function askIgnore(e, value, done) {
+  const now = nameOf(state, e), n = namedLike(state, now).length, verb = value ? 'Ignore' : 'Count';
+  const apply = all => { setIgnored(state, e, value, all); done(`${value ? 'Left out of the totals' : 'Counted in the totals'}${all && n > 1 ? `, ${n} entries` : ''}`); };
+  openSheet(`<h2>${verb} ${esc(now)}</h2><p>${n > 1 ? `${n} entries have this name. If you choose all, new ones in future files follow too.` : 'It’s the only entry with this name so far. If you choose always, new ones in future files follow too.'}</p>
+    <div class="acts"><button type="button" class="btn" data-do="one">Only this one</button><button type="button" class="btn soft" data-do="all">${n > 1 ? `All ${n} with this name` : `Always ${verb.toLowerCase()} this name`}</button><button type="button" class="btn plainbtn" data-do="close">Cancel</button></div>`,
+    { one: () => apply(false), all: () => apply(true) }, verb);
+}
+
 /** day: when an installment is charged. */
 export function openEntry(e, { src, day, refresh }) {
   const name = nameOf(state, e), off = isIgnored(state, e), reason = autoReason(state, e), category = categoryOf(state, e);
@@ -27,7 +39,7 @@ export function openEntry(e, { src, day, refresh }) {
     submit: () => { if (rename()) done('Name saved'); else closeSheet(); },
     reset: () => { rename(e.raw); done('Using the original name'); },
     category: () => { rename(); refresh(); chooseCategory(e, refresh); },
-    ignore: () => { rename(); refresh(); askIgnore(); },
+    ignore: () => { rename(); refresh(); askIgnore(e, !off, done); },
   }, 'Entry');
   /** Keeps what was typed. An empty box means the original name. Returns whether it changed. */
   function rename(v = form.querySelector('#name').value.trim()) {
@@ -35,15 +47,6 @@ export function openEntry(e, { src, day, refresh }) {
     setName(state, e, v);
     save();
     return true;
-  }
-  /** For this entry only, or for everything with its name. Without others there's nothing to ask. */
-  function askIgnore() {
-    const now = nameOf(state, e), n = namedLike(state, now).length;
-    const apply = all => { setIgnored(state, e, !off, all); done(`${off ? 'Counted in the totals' : 'Left out of the totals'}${all ? `, ${n} entries` : ''}`); };
-    if (n < 2) { apply(false); return; }
-    openSheet(`<h2>${off ? 'Count' : 'Ignore'} ${esc(now)}</h2><p>${n} entries have this name. If you choose all, new ones in future files follow too.</p>
-      <div class="acts"><button type="button" class="btn" data-do="one">Only this one</button><button type="button" class="btn soft" data-do="all">All ${n} with this name</button><button type="button" class="btn plainbtn" data-do="close">Cancel</button></div>`,
-      { one: () => apply(false), all: () => apply(true) }, off ? 'Count' : 'Ignore');
   }
   const done = text => { save(); closeSheet(); refresh(); toast(text); };
   const input = form.querySelector('#name');

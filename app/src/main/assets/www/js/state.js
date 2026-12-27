@@ -18,7 +18,7 @@ import { monthOf } from './dates.js';
 import { hasIcon } from './icons.js';
 
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
-const FLOWS = ['in', 'out', 'refund'], AUTOS = ['savings', 'pays-card', 'card-paid'];
+const FLOWS = ['in', 'out', 'refund'], AUTOS = ['pays-card', 'card-paid'];
 const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
   app: 'smart-finances', v: 6,
@@ -39,7 +39,8 @@ const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 function cleanEntry(e) {
   const out = { id: need(text(e.id, 400)), key: need(text(e.key, 400)), date: need(date(e.date)), raw: text(e.raw), cents: int(e.cents, 1), flow: one(e.flow, FLOWS) };
   for (const k of ['type', 'place', 'category', 'card', 'holder']) if (text(e[k])) out[k] = text(e[k]);
-  if (e.auto) out.auto = one(e.auto, AUTOS);
+  // Up to 1.10, savings were left out automatically too.
+  if (e.auto && e.auto !== 'savings') out.auto = one(e.auto, AUTOS);
   if (e.total) { out.current = int(e.current, 1); out.total = int(e.total, e.current); }
   return out;
 }
