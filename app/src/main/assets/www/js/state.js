@@ -6,7 +6,7 @@
 // entry = { id, key, date, raw, type, place, category, cents, flow, auto, card, holder, current, total }
 //   id: this entry; an installment purchase has the same id in every statement, which links all screens.
 //   key: what is recognized as the same thing in other statements. category: as printed on the file.
-//   date: for installments, the day of the purchase (model.js finds the day each one is charged).
+//   date: for installments, the day of the purchase (they count in the month of their statement, see model.js).
 //   flow: 'in', 'out' or 'refund'. auto: why it isn't counted unless the person says so (see model.js).
 //   current, total: only for installments.
 // names[key] = the name the person gave, used everywhere.

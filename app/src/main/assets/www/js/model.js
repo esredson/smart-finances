@@ -104,23 +104,11 @@ export function setIgnored(state, e, value, all) {
   } else if (isIgnored(state, e) !== value) state.ignored[e.id] = value;
 }
 
-// Which days a card statement covers, and the day each installment is charged
+// Which days a card statement covers
 
 export const cardStatements = state => list(state, 'card_bb');
-/** A card statement can't list anything charged on this day or before. Some slack, since closing days move. */
+/** A card statement can't list anything bought on this day or before, except installments. Some slack, since closing days move. */
 const tooEarly = st => addDays(addMonths(st.closing, -1), -4);
-
-/**
- * Statements show installments with the day of the purchase. Each one is charged on that same day of its own month.
- * Some stores start a month late, so the day is moved by whole months until it fits the statement it's on.
- */
-function chargeShift(p, st) {
-  let shift = 0;
-  while (addMonths(p.date, p.current - 1 + shift) <= tooEarly(st)) shift++;
-  while (addMonths(p.date, p.current - 1 + shift) > st.closing) shift--;
-  return shift;
-}
-const chargedOn = (p, n, shift) => addMonths(p.date, n - 1 + shift);
 
 /** Days covered by a file: [first, last]. */
 function covers(state, src, st) {
@@ -146,7 +134,7 @@ function covered(state, src, month) {
 
 /**
  * Every month from the first installment to the last, by the card statement each one is on: what's on December's
- * statement is in December, whatever the day of the purchase. Cash flow uses the day instead (see chargedOn).
+ * statement is in December, whatever the day of the purchase.
  * Installments that no statement lists are worked out from the statements that list the purchase.
  */
 export function timeline(state, today) {
@@ -183,13 +171,14 @@ export function timeline(state, today) {
 // Cash flow
 
 export const byHand = { id: 'manual', name: 'Added by hand' };
-/** Everything listed on the attached files or added by hand, by the day it happened. Nothing is worked out for other days. */
+/** Everything listed on the attached files or added by hand, by the day it happened, or for installments by the month of their statement. Nothing is worked out for other days. */
 export function cashFlow(state) {
   const byMonth = new Map();
   for (const src of readable) for (const st of list(state, src.id)) {
     if (!st.full) continue;
     for (const e of st.entries) {
-      const date = e.total ? chargedOn(e, e.current, chargeShift(e, st)) : e.date, m = monthOf(date);
+      // Statements show installments with the day of the purchase only: each one counts on that day, in the month of its statement.
+      const date = e.total ? addMonths(e.date, st.month - monthOf(e.date)) : e.date, m = monthOf(date);
       byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: date, src, ...(src.closes === 'statement' ? { invoice: st.month } : {}), off: isIgnored(state, e), reason: autoReason(state, e) }]);
     }
   }

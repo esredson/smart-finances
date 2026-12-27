@@ -8,7 +8,7 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 - Income and expenses by month, from every attached file, without counting card payments twice.
 - Entries grouped by category or day, under a chart that leads to each group.
 - Your own categories, each with an icon, for one entry or for everything with the same name.
-- Installments of past, current and future months, by the card statement each one is on. Cash flow counts them by day.
+- Installments of past, current and future months, by the card statement each one is on. Everything else counts on the day it happened.
 - An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Backup export and import.
