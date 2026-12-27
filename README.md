@@ -3,7 +3,8 @@
 An Android app that reads bank files on the phone and shows income, expenses and how installments go down month by month.
 Files are read on the phone. The app only goes online to sync with Google Drive, if someone connects it.
 
-- Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
+- Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB**, **Extrato Bradesco** and **Extrato Caixa** (checking accounts) files in PDF.
+- Caixa's file is only a picture, so its text is recognized on the phone and each value is confirmed with the balances.
 - Entries added by hand, for what isn't on any file.
 - Income and expenses by month, from every attached file, without counting card payments twice.
 - Entries grouped by category or day, under a chart that leads to each group.
@@ -11,6 +12,8 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 - Installments of past, current and future months, by the card statement each one is on. Everything else counts on the day it happened.
 - An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
+- Search in every month by name, original name or value.
+- Coming months with the installments still to be paid.
 - Backup export and import.
 - Sync with Google Drive, alone or with other people, by sharing a Drive folder.
 
@@ -59,4 +62,4 @@ Never commit statements, backups or the signing key. `.gitignore` blocks the usu
 
 ## Third-party
 
-[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0), the [Lucide](https://lucide.dev) icons (ISC) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are in the repository.
+[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0), [Tesseract](https://github.com/naptha/tesseract.js-core) and its Portuguese data (Apache 2.0), the [Lucide](https://lucide.dev) icons (ISC) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are in the repository.

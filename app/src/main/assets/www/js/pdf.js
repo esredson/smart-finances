@@ -12,7 +12,8 @@ async function load() {
 
 export class PasswordNeeded extends Error { constructor(wrong) { super('password'); this.wrong = wrong; } }
 
-export async function pdfLines(bytes, password) {
+/** onPicture: runs if the file has no text, only pictures, which take longer to read. */
+export async function pdfLines(bytes, password, onPicture) {
   const pdfjs = await load();
   let doc;
   try {
@@ -45,6 +46,39 @@ export async function pdfLines(bytes, password) {
       if (text) out.push({ text, page: n, y: r.y, items: r.items.map(i => ({ x: i.x, s: i.s })) });
     }
   }
+  if (!out.length) {
+    onPicture?.();
+    let ocr;
+    for (let n = 1; n <= Math.min(doc.numPages, 12); n++) {
+      for (const canvas of await pictures(pdfjs, await doc.getPage(n))) {
+        ocr ??= await (await import('./ocr.js')).reader();
+        out.push(...await ocr.read(canvas, n));
+      }
+    }
+    ocr?.close();
+  }
   await doc.destroy();
+  return out;
+}
+
+/** The large pictures of a page, whole and in their own size, even if part of them is outside the page. */
+async function pictures(pdfjs, page) {
+  const { fnArray, argsArray } = await page.getOperatorList(), out = [];
+  for (let i = 0; i < fnArray.length; i++) {
+    if (fnArray[i] !== pdfjs.OPS.paintImageXObject) continue;
+    const name = argsArray[i][0], store = name.startsWith('g_') ? page.commonObjs : page.objs;
+    const img = await new Promise(resolve => store.get(name, resolve));
+    if (!img || img.width < 800 || img.height < 300 || img.width * img.height > 5e7) continue;
+    const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+    canvas.width = img.width; canvas.height = img.height;
+    if (img.bitmap) g.drawImage(img.bitmap, 0, 0);
+    else {
+      const bytes = img.data.length / (img.width * img.height), to = g.createImageData(img.width, img.height);
+      if (bytes !== 3 && bytes !== 4) continue;
+      for (let a = 0, b = 0; b < to.data.length; a += bytes, b += 4) { to.data[b] = img.data[a]; to.data[b + 1] = img.data[a + 1]; to.data[b + 2] = img.data[a + 2]; to.data[b + 3] = 255; }
+      g.putImageData(to, 0, 0);
+    }
+    out.push(canvas);
+  }
   return out;
 }

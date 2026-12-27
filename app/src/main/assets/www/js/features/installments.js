@@ -8,9 +8,10 @@ import { control, wire, sorted } from '../sort.js';
 import { openEntry, original } from '../entry.js';
 import { tile, wireTiles, byCategory } from '../categories.js';
 import { attach } from '../attach.js';
+import { search } from '../search.js';
 
 let selected = null; // month number; null means the current month
-const slide = slider();
+const slide = slider(), finder = search();
 
 const sorts = {
   remaining: { label: 'Remaining', first: 'asc', value: p => p.total - p.at },
@@ -22,10 +23,18 @@ const sorts = {
 export const installments = {
   id: 'installments', label: 'Installments', icon: icon.steps,
   /** Back to the current month, after the data changes. */
-  reset() { selected = null; slide.reset(); },
+  reset() { selected = null; slide.reset(); finder.reset(); },
+  back: refresh => finder.close(refresh),
+  leave: () => finder.reset(),
   render(el, { refresh }) {
     const { months, current } = timeline(state, todayIso());
-    const head = header('Installments');
+    const open = (box, list) => box.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => openEntry(list.find(x => x.id === b.dataset.id), { src: 'card_bb', refresh }); });
+    if (finder.on) {
+      const all = purchases(months, current);
+      finder.render(el, { refresh, hint: 'Search all your installment purchases by name, original name or value.', find: (match, limit) => found(all, match, limit), wire: box => { open(box, all); wireTiles(box, all, refresh); } });
+      return;
+    }
+    const head = header('Installments', months.length > 0);
     if (!months.length) {
       el.innerHTML = `${head}<section class="empty"><h2>Attach your first statement</h2><p>Choose a Cartão BB statement in PDF. It’s read here, on your phone.</p><button class="btn" id="first">${icon.file}Attach statement</button></section>`;
       el.querySelector('#first').onclick = () => attach();
@@ -36,11 +45,27 @@ export const installments = {
       pickMonth(el, refresh, v => { selected = v; });
       wire(el, sorts, 'sort', refresh);
       wireTiles(el, m.active, refresh);
-      el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const p = m.active.find(x => x.id === b.dataset.id); openEntry(p, { src: 'card_bb', refresh }); }; });
+      open(el, m.active);
     }
-    wireHeader(el);
+    wireHeader(el, months.length && (() => finder.open(refresh)));
   },
 };
+
+/** Each purchase once, with the installment of the current month, or else its last one or its first one. */
+function purchases(months, current) {
+  const out = new Map();
+  for (const m of months) for (const p of m.active) if (!out.has(p.id) || m.month <= current) out.set(p.id, p);
+  return [...out.values()].map(p => ({ ...p, when: p.invoice })).sort((a, b) => b.when - a.when || (a.date < b.date ? 1 : -1));
+}
+
+function found(all, match, limit) {
+  const list = all.filter(p => match(p, [p.cents, p.cents * p.total])), holders = new Set(all.map(p => p.holder)).size > 1, months = new Map();
+  for (const p of list.slice(0, limit)) months.set(p.when, [...(months.get(p.when) || []), p]);
+  return {
+    count: list.length, about: `${list.length} ${list.length === 1 ? 'purchase' : 'purchases'}`,
+    html: [...months].map(([month, rows]) => `<h3 class="group">${monthYear(month)}</h3>${rows.map(p => row(p, holders)).join('')}`).join(''),
+  };
+}
 
 function monthBlock(m) {
   return `<section class="month" aria-live="polite"><div class="sum">${brl(m.total)}</div><h2>${monthYear(m.month)}</h2></section>`;

@@ -28,7 +28,7 @@ function refresh() {
 }
 /** After the data changes: every screen goes back to the current month. */
 function restart() { features.forEach(f => f.reset && f.reset()); go(current === settings ? features[0].id : current.id); }
-function go(id) { current = features.find(f => f.id === id); refresh(); view.scrollTop = 0; }
+function go(id) { current.leave?.(); current = features.find(f => f.id === id); refresh(); view.scrollTop = 0; }
 
 document.documentElement.dataset.theme = phone.dark() ? 'dark' : 'light';
 init();
@@ -39,7 +39,7 @@ window.app = {
     document.documentElement.style.setProperty('--top', top + 'px');
     document.documentElement.style.setProperty('--bottom', bottom + 'px');
   },
-  back() { if (sheetOpen()) { closeSheet(); return true; } if (current !== features[0]) { go(features[0].id); return true; } return false; },
+  back() { if (sheetOpen()) { closeSheet(); return true; } if (current.back?.(refresh)) return true; if (current !== features[0]) { go(features[0].id); return true; } return false; },
   resumed() { if (!sheetOpen()) refresh(); drive.sync(true); },
   answered,
   signedIn(uri) { drive.signedIn(uri); },

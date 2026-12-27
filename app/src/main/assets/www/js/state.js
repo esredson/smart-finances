@@ -17,11 +17,11 @@
 import { monthOf } from './dates.js';
 import { hasIcon } from './icons.js';
 
-const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
+const IDS = ['card_bb', 'account_bb', 'account_bradesco', 'account_caixa'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['pays-card', 'card-paid'];
 const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
-  app: 'smart-finances', v: 6,
+  app: 'smart-finances', v: 7,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
   names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {}, ignoredNames: {}, manual: {},
   settings: {
@@ -52,8 +52,8 @@ export function clean(raw) {
   if (raw.v === 3) raw = fromV3(raw);
   // Version 1.5 had other defaults for the cash flow. Everything else is the same.
   if (raw.v === 4) raw = { ...raw, v: 5, settings: { sort: raw.settings?.sort } };
-  if (raw.v === 5) raw = { ...raw, v: 6 };
-  if (raw.v !== 6 || raw.app !== 'smart-finances') throw new Error('invalid data');
+  if (raw.v === 5 || raw.v === 6) raw = { ...raw, v: 7 };
+  if (raw.v !== 7 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) for (const st of Object.values(raw.statements?.[id] || {})) {
     const closing = need(date(st.closing));

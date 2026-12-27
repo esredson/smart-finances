@@ -171,7 +171,10 @@ export function timeline(state, today) {
 // Cash flow
 
 export const byHand = { id: 'manual', name: 'Added by hand' };
-/** Everything listed on the attached files or added by hand, by the day it happened, or for installments by the month of their statement. Nothing is worked out for other days. */
+/**
+ * Everything listed on the attached files or added by hand, by the day it happened, or for installments by the month of their statement.
+ * After the newest card statement, the installments still to be paid are included too, marked as expected.
+ */
 export function cashFlow(state) {
   const byMonth = new Map();
   for (const src of readable) for (const st of list(state, src.id)) {
@@ -186,11 +189,18 @@ export function cashFlow(state) {
     const m = monthOf(e.date);
     byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: e.date, src: byHand, off: isIgnored(state, e), reason: null }]);
   }
+  const newest = cardStatements(state).pop(), card = readable.find(s => s.id === 'card_bb');
+  if (newest) for (const { month, active } of timeline(state, newest.closing).months) if (month > newest.month) {
+    const entries = active.map(p => ({ ...p, current: p.at, day: addMonths(p.date, month - monthOf(p.date)), src: card, reason: null, expected: true }));
+    byMonth.set(month, [...(byMonth.get(month) || []), ...entries]);
+  }
   const all = [...byMonth.keys()], months = [];
   if (!all.length) return [];
   for (let month = Math.min(...all); month <= Math.max(...all); month++) {
     const entries = byMonth.get(month) || [];
-    months.push({ month, entries, ...totals(entries), empty: !entries.length, gaps: gaps(state, month) });
+    const expected = entries.filter(e => e.expected);
+    // forecast: there's nothing else in it yet.
+    months.push({ month, entries, ...totals(entries), empty: !entries.length, gaps: gaps(state, month), expected: totals(expected).expenses, forecast: entries.length > 0 && expected.length === entries.length });
   }
   return months;
 }
