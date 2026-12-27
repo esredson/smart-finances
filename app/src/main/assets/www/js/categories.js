@@ -21,13 +21,25 @@ export function wireTiles(el, entries, refresh) {
 /** Sorting by category: alphabetical, with uncategorized entries always at the end. */
 export const byCategory = { label: 'Category', first: 'asc', value: e => (categoryOf(state, e)?.name || '').toLowerCase(), last: e => !categoryOf(state, e) };
 
+const choices = now => `<div class="cats">${byName().map(c => `<button type="button" data-pick="${esc(c.id)}" aria-pressed="${c === now}">${sign(c)}<span>${esc(c.name)}</span></button>`).join('')}
+      ${now ? `<button type="button" data-pick="">${sign(null)}<span>No category</span></button>` : ''}</div>
+    ${state.categories.length ? '' : '<p>You have no categories yet. Create the first one here, or start from the suggestions in Settings.</p>'}`;
+
+/** Only chooses, without applying it to anything. id: the one chosen now, or empty. */
+export function pickCategory(id, done, back) {
+  const form = openSheet(`<div class="scroll"><div class="edithead"><button type="button" class="round" data-do="back" aria-label="Back">${icon.left}</button><h2>Choose a category</h2></div>
+    ${choices(state.categories.find(c => c.id === id) || null)}</div>
+    <div class="foot"><button type="button" class="btn soft" data-do="add">${icon.plus}New category</button></div>`,
+  { back, add: () => editCategory(null, c => done(c.id), () => pickCategory(id, done, back)) }, 'Choose a category');
+  form.classList.add('tall');
+  form.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => done(b.dataset.pick); });
+}
+
 export function chooseCategory(e, refresh, extend = false) {
   const now = categoryOf(state, e), name = nameOf(state, e), others = namedLike(state, name).length - 1;
   const form = openSheet(`<div class="scroll"><h2>Choose a category</h2><p>${esc(name)}, ${brl(e.cents)}</p>
     <label class="extend"><input type="checkbox" id="extend"${extend ? ' checked' : ''}><span>Use it for everything with this name<small>${others ? `${others} more now, even in another category, and` : 'For now this is the only one, but also'} new ones in future files</small></span></label>
-    <div class="cats">${byName().map(c => `<button type="button" data-pick="${esc(c.id)}" aria-pressed="${c === now}">${sign(c)}<span>${esc(c.name)}</span></button>`).join('')}
-      ${now ? `<button type="button" data-pick="">${sign(null)}<span>No category</span></button>` : ''}</div>
-    ${state.categories.length ? '' : '<p>You have no categories yet. Create the first one here, or start from the suggestions in Settings.</p>'}</div>
+    ${choices(now)}</div>
     <div class="foot"><button type="button" class="btn soft" data-do="add">${icon.plus}New category</button></div>`,
   { add: () => { const all = wanted(); editCategory(null, c => pick(c.id, all), () => chooseCategory(e, refresh, all)); } }, 'Choose a category');
   form.classList.add('tall');

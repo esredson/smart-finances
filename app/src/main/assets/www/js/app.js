@@ -14,6 +14,8 @@ import { settings } from './features/settings.js';
 const features = [cashflow, installments, settings];
 
 let current = features[0];
+// The header stays in sight; a line under it shows when something is behind it.
+document.getElementById('view').addEventListener('scroll', e => e.target.classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true });
 const view = document.getElementById('view'), nav = document.getElementById('nav');
 
 function refresh() {

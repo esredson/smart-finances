@@ -1,4 +1,4 @@
-// Income and expenses, month by month, from every attached file.
+// Income and expenses, month by month, from every attached file and what was added by hand.
 import { state } from '../store.js';
 import { cashFlow, totals, cardStatements, nameOf, categoryOf, brl, compact } from '../model.js';
 import { todayIso, monthOf, monthShort, monthYear, yearOf, dayMonth, weekday } from '../dates.js';
@@ -10,6 +10,7 @@ import { openEntry, original } from '../entry.js';
 import { tile, sign, wireTiles, byCategory } from '../categories.js';
 import { categoryChart, dayChart, ranked, wireBreakdown } from '../breakdown.js';
 import { attach } from '../attach.js';
+import { openManual, dayFor } from '../manual.js';
 
 let selected = null;
 const slide = slider(), kept = { day: null };
@@ -27,15 +28,19 @@ export const cashflow = {
   reset() { selected = null; kept.day = null; slide.reset(); },
   render(el, { refresh }) {
     const months = cashFlow(state), today = monthOf(todayIso());
+    let shown = today;
+    const changed = month => { selected = month; kept.day = null; refresh(); };
+    const add = `<div class="addroom"></div><button class="add" aria-label="Add an entry">${icon.add}</button>`;
     if (!months.length) {
       const again = cardStatements(state).length;
       el.innerHTML = `${header('Cash flow')}<section class="empty"><h2>See what comes in and goes out</h2><p>${again
         ? 'Attach your Cartão BB file again: until now the app only kept its installments. You can also attach your Extratos.'
-        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button></section>`;
+        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button><p>You can also add entries by hand with the + button.</p></section>${add}`;
     } else {
       const current = (months.find(m => m.month === today) || months[months.length - 1]).month;
       const m = months.find(x => x.month === selected) || months.find(x => x.month === current);
-      el.innerHTML = header('Cash flow') + top(m) + chart(months, m, current) + facts(m) + list(m);
+      el.innerHTML = header('Cash flow') + top(m) + chart(months, m, current) + facts(m) + list(m) + add;
+      shown = m.month;
       slide.attach(el.querySelector('.chart'));
       pickMonth(el, refresh, v => { selected = v; kept.day = null; });
       wire(el, groupings, 'group', refresh);
@@ -45,10 +50,11 @@ export const cashflow = {
       wireTiles(el, m.entries, refresh);
       el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => {
         const e = m.entries.find(x => x.id === b.dataset.id);
-        openEntry(e, { src: e.src.id, day: e.day, refresh });
+        if (state.manual[e.id]) openManual(state.manual[e.id], e.day, changed); else openEntry(e, { src: e.src.id, day: e.day, refresh });
       }; });
     }
     el.querySelectorAll('[data-attach]').forEach(b => { b.onclick = attach; });
+    el.querySelector('.add').onclick = () => openManual(null, dayFor(shown), changed);
     wireHeader(el);
   },
 };
@@ -63,8 +69,8 @@ function chart(months, sel, current) {
   const max = Math.max(1, ...months.flatMap(m => [m.income, m.expenses]));
   const bar = (kind, v) => `<span class="bar ${kind}"><b>${compact(v)}</b><i style="height:${(Math.max(0, v) / max * 150).toFixed(1)}px"></i></span>`;
   return `<section class="chart" aria-label="Income and expenses per month"><i class="gap"></i>${months.map(m =>
-    `<button class="step two${m.month === current ? ' current' : ''}" data-month="${m.month}" aria-pressed="${m === sel}" aria-label="${monthYear(m.month)}, ${m.empty ? 'no files' : `income ${brl(m.income)}, expenses ${brl(m.expenses)}`}">
-      <span class="bars">${m.empty ? '<em>No files</em>' : bar('in', m.income) + bar('out', m.expenses)}</span><span class="name">${monthShort(m.month)}${m.month % 12 === 0 ? `<small>${yearOf(m.month)}</small>` : ''}</span></button>`).join('')}<i class="gap"></i></section>`;
+    `<button class="step two${m.month === current ? ' current' : ''}" data-month="${m.month}" aria-pressed="${m === sel}" aria-label="${monthYear(m.month)}, ${m.empty ? 'nothing' : `income ${brl(m.income)}, expenses ${brl(m.expenses)}`}">
+      <span class="bars">${m.empty ? '<em>Nothing</em>' : bar('in', m.income) + bar('out', m.expenses)}</span><span class="name">${monthShort(m.month)}${m.month % 12 === 0 ? `<small>${yearOf(m.month)}</small>` : ''}</span></button>`).join('')}<i class="gap"></i></section>`;
 }
 
 function facts(m) {
@@ -117,7 +123,7 @@ function wireList(el, m) {
   });
   // The way back, once the chart is out of sight above.
   const chartBox = el.querySelector('.breakdown');
-  new IntersectionObserver(([x]) => { up.classList.toggle('on', !x.isIntersecting && x.boundingClientRect.top < 0); }, { root: view }).observe(chartBox);
+  new IntersectionObserver(([x]) => { up.classList.toggle('on', !x.isIntersecting && x.boundingClientRect.top < 0); }, { root: view, rootMargin: '-64px 0px 0px 0px' }).observe(chartBox);
   up.onclick = () => section.scrollIntoView({ block: 'start', behavior: smooth });
 }
 

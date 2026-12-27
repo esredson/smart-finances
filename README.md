@@ -4,8 +4,8 @@ An Android app that reads bank files on the phone and shows income, expenses and
 Files are read on the phone. The app only goes online to sync with Google Drive, if someone connects it.
 
 - Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
-- Transfers between those accounts are recognized and left out of the totals.
-- Income and expenses by month, from every attached file, without counting card payments or automatic savings twice.
+- Entries added by hand, for what isn't on any file.
+- Income and expenses by month, from every attached file, leaving out card payments and automatic savings.
 - Entries grouped by category or day, under a chart that leads to each group.
 - Your own categories, each with an icon, for one entry or for everything with the same name.
 - Installments of past, current and future months, on the day each one is charged.

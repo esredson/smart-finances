@@ -1,5 +1,5 @@
 // Pure calculations: no screen code, no storage.
-import { addDays, addMonths, dayMonth, daysBetween, iso, monthOf, parts } from './dates.js';
+import { addDays, addMonths, dayMonth, iso, monthOf, parts } from './dates.js';
 import { readable } from './sources.js';
 
 const list = (state, id) => Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
@@ -54,7 +54,7 @@ export function setName(state, e, name) {
   followNames(state, namedLike(state, nameOf(state, e)));
 }
 
-const everyEntry = state => Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries);
+const everyEntry = state => [...Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries), ...Object.values(state.manual)];
 const plain = name => name.trim().toLowerCase();
 /** Every entry, in any month, that is shown with this name. */
 export function namedLike(state, name) {
@@ -89,7 +89,7 @@ const reasons = {
 };
 /** Why an entry isn't counted unless the person asks for it, or null. */
 export function autoReason(state, e) {
-  if (!e.auto) return transfers(state).get(e.id) || null;
+  if (!e.auto) return null;
   // Paying the card only repeats its purchases if that statement is attached.
   if (e.auto === 'pays-card' && !list(state, 'card_bb').some(s => s.full && (s.month === monthOf(e.date) || s.total === e.cents))) return null;
   return reasons[e.auto];
@@ -103,47 +103,6 @@ export function setIgnored(state, e, value, all) {
     delete state.ignoredNames[rule];
     if (entries.some(x => isIgnored(state, x) !== value)) state.ignoredNames[rule] = value;
   } else if (isIgnored(state, e) !== value) state.ignored[e.id] = value;
-}
-
-// Transfers between the person's own accounts
-
-const found = new WeakMap(); // worked out once for each set of files
-const letters = s => s.normalize('NFD').replace(/[^A-Za-z ]/g, '').replace(/ +/g, ' ').trim().toUpperCase();
-/** Banks cut names short, each at its own length: "MARIA DE" is "MARIA DE SOUZA". One word isn't enough. */
-const isOwner = (name, owner) => {
-  const a = letters(name), b = letters(owner || '');
-  return a.length >= 8 && a.includes(' ') && b.length >= 8 && (b.startsWith(a) || a.startsWith(b));
-};
-
-/**
- * Entries that only move money between the attached accounts, and why each one isn't counted.
- * Two sides are matched by the same amount, close dates and the names of the owners. If the other account's
- * file for that day isn't attached, the name alone is taken as a transfer. If it is attached and doesn't
- * have the other side, the money went to or came from somewhere else, so it counts.
- */
-export function transfers(state) {
-  if (found.has(state.statements)) return found.get(state.statements);
-  const accounts = readable.filter(s => s.closes === 'month-end').map(src => {
-    const files = list(state, src.id);
-    return { src, files, owner: files.map(f => f.owner).filter(Boolean).pop() || '',
-      entries: files.flatMap(f => f.entries).filter(e => !e.auto && /PIX|TED|DOC|TRANSF/i.test(e.type || '') && !/C\/SAL/i.test(e.type)) };
-  });
-  const out = new Map(), pairs = [];
-  for (const a of accounts) for (const b of accounts) if (a !== b) {
-    for (const o of a.entries) if (o.flow === 'out' && (!b.owner || isOwner(o.raw, b.owner))) {
-      for (const i of b.entries) if (i.flow === 'in' && i.cents === o.cents && (!a.owner || isOwner(i.raw, a.owner)) && (a.owner || b.owner)) {
-        const days = Math.abs(daysBetween(o.date, i.date));
-        if (days <= 4) pairs.push({ o, i, days, why: `Moved from ${a.src.name} to ${b.src.name}` });
-      }
-    }
-  }
-  for (const { o, i, why } of pairs.sort((x, y) => x.days - y.days)) if (!out.has(o.id) && !out.has(i.id)) { out.set(o.id, why); out.set(i.id, why); }
-  for (const a of accounts) for (const e of a.entries) if (!out.has(e.id)) {
-    const b = accounts.find(x => x !== a && isOwner(e.raw, x.owner) && !x.files.some(f => f.from <= e.date && e.date <= f.to));
-    if (b) out.set(e.id, `Looks like a transfer ${e.flow === 'out' ? 'to' : 'from'} ${b.src.name}, not attached for this day`);
-  }
-  found.set(state.statements, out);
-  return out;
 }
 
 // Which days a card statement covers, and the day each installment is charged
@@ -233,7 +192,8 @@ export function timeline(state, today) {
 
 // Cash flow
 
-/** Everything listed on the attached files, by the day it happened. Nothing is worked out for other days. */
+export const byHand = { id: 'manual', name: 'Added by hand' };
+/** Everything listed on the attached files or added by hand, by the day it happened. Nothing is worked out for other days. */
 export function cashFlow(state) {
   const byMonth = new Map();
   for (const src of readable) for (const st of list(state, src.id)) {
@@ -242,6 +202,10 @@ export function cashFlow(state) {
       const date = e.total ? chargedOn(e, e.current, chargeShift(e, st)) : e.date, m = monthOf(date);
       byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: date, src, off: isIgnored(state, e), reason: autoReason(state, e) }]);
     }
+  }
+  for (const e of Object.values(state.manual)) {
+    const m = monthOf(e.date);
+    byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: e.date, src: byHand, off: isIgnored(state, e), reason: null }]);
   }
   const all = [...byMonth.keys()], months = [];
   if (!all.length) return [];

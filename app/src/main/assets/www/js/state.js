@@ -1,7 +1,6 @@
 // The shape of the saved data, which is also the backup file. Anything read from outside goes through clean().
 //
-// statements[source][closing month] = { closing, nextClosing, due, month, from, to, owner, total, full, file, importedAt, entries }
-//   owner: whose account it is, to recognize transfers between accounts.
+// statements[source][closing month] = { closing, nextClosing, due, month, from, to, total, full, file, importedAt, entries }
 //   month: the month the card statement is paid in, used to call it by a name. full: false for card files read by
 //   versions up to 1.3, which kept only installments.
 // entry = { id, key, date, raw, type, place, category, cents, flow, auto, card, holder, current, total }
@@ -14,6 +13,7 @@
 // categories = [{ id, name, icon }], and categoryOf[entry id] = category id.
 // sameName[name in lower case] = category id, for new entries with that name. Only for names the person asked to extend.
 // ignored[id] = true or false, chosen by the person. ignoredNames[name in lower case]: the same, for every entry with that name.
+// manual[id] = an entry added by hand: { id, key, date, raw, cents, flow }, where raw is the name the person typed.
 import { monthOf } from './dates.js';
 import { hasIcon } from './icons.js';
 
@@ -21,9 +21,9 @@ const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['savings', 'pays-card', 'card-paid'];
 const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
-  app: 'smart-finances', v: 5,
+  app: 'smart-finances', v: 6,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
-  names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {}, ignoredNames: {},
+  names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {}, ignoredNames: {}, manual: {},
   settings: {
     sort: { by: 'remaining', dir: 'asc' }, group: { by: 'category', dir: 'desc' },
     sortInCategory: { by: 'date', dir: 'desc' }, sortInDay: { by: 'value', dir: 'desc' },
@@ -51,13 +51,14 @@ export function clean(raw) {
   if (raw.v === 3) raw = fromV3(raw);
   // Version 1.5 had other defaults for the cash flow. Everything else is the same.
   if (raw.v === 4) raw = { ...raw, v: 5, settings: { sort: raw.settings?.sort } };
-  if (raw.v !== 5 || raw.app !== 'smart-finances') throw new Error('invalid data');
+  if (raw.v === 5) raw = { ...raw, v: 6 };
+  if (raw.v !== 6 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) for (const st of Object.values(raw.statements?.[id] || {})) {
     const closing = need(date(st.closing));
     out.statements[id][monthOf(closing)] = {
       closing, month: int(st.month, 1), full: !!st.full, file: text(st.file), importedAt: date(st.importedAt),
-      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)), owner: text(st.owner, 80) }),
+      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)) }),
       entries: st.entries.map(cleanEntry),
     };
   }
@@ -67,6 +68,9 @@ export function clean(raw) {
   for (const [id, c] of Object.entries(raw.categoryOf || {})) if (ids.has(c)) out.categoryOf[id] = c;
   for (const [name, c] of Object.entries(raw.sameName || {})) if (ids.has(c)) out.sameName[name] = c;
   for (const k of ['ignored', 'ignoredNames']) for (const [id, v] of Object.entries(raw[k] || {})) if (typeof v === 'boolean') out[k][id] = v;
+  for (const [id, e] of Object.entries(raw.manual || {})) {
+    out.manual[id] = { id, key: `manual|${id}`, date: need(date(e.date)), raw: need(text(e.raw, 60)), cents: int(e.cents, 1), flow: one(e.flow, ['in', 'out']) };
+  }
   for (const [k, allowed] of Object.entries(SORTS)) {
     const s = raw.settings?.[k];
     if (s && allowed.includes(s.by)) out.settings[k] = { by: s.by, dir: s.dir === 'desc' ? 'desc' : 'asc' };

@@ -5,7 +5,7 @@
 // Items from before syncing have no stamp and lose to any that has. Sorting and grouping belong to each phone.
 import { clean, defaults } from '../state.js';
 
-const MAPS = ['names', 'categoryOf', 'sameName', 'ignored', 'ignoredNames'];
+const MAPS = ['names', 'categoryOf', 'sameName', 'ignored', 'ignoredNames', 'manual'];
 
 /** { section: { key: item as text } } */
 export function items(state) {
