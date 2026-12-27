@@ -28,7 +28,7 @@ export async function onPdf(done) {
 
 async function read(bytes, file, password, done) {
   let lines;
-  try { lines = await pdfLines(bytes.slice(), password, () => openSheet('<h2>Reading your file</h2><p>This one is a picture, so recognizing its text may take up to a minute.</p>', {}, 'Reading file')); }
+  try { lines = await pdfLines(bytes.slice(), password); }
   catch (e) {
     if (!(e instanceof PasswordNeeded)) throw e;
     const form = openSheet(`<label for="pw">This file has a password</label>

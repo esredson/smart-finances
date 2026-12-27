@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("application/octet-stream", null, 200, "OK", headers, new ByteArrayInputStream(bytes));
             }
             try {
-                return new WebResourceResponse(type(path), type(path).matches("font/.*|application/octet-stream") ? null : "utf-8", 200, "OK", headers, getAssets().open("www" + path));
+                return new WebResourceResponse(type(path), path.endsWith(".woff2") ? null : "utf-8", 200, "OK", headers, getAssets().open("www" + path));
             } catch (IOException e) {
                 return missing();
             }

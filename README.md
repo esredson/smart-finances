@@ -3,8 +3,7 @@
 An Android app that reads bank files on the phone and shows income, expenses and how installments go down month by month.
 Files are read on the phone. The app only goes online to sync with Google Drive, if someone connects it.
 
-- Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB**, **Extrato Bradesco** and **Extrato Caixa** (checking accounts) files in PDF.
-- Caixa's file is only a picture, so its text is recognized on the phone and each value is confirmed with the balances.
+- Reads **Cartão BB** (Banco do Brasil Ourocard), **Extrato BB** and **Extrato Bradesco** (checking accounts) files in PDF.
 - Entries added by hand, for what isn't on any file.
 - Income and expenses by month, from every attached file, without counting card payments twice.
 - Entries grouped by category or day, under a chart that leads to each group.
@@ -62,4 +61,4 @@ Never commit statements, backups or the signing key. `.gitignore` blocks the usu
 
 ## Third-party
 
-[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0), [Tesseract](https://github.com/naptha/tesseract.js-core) and its Portuguese data (Apache 2.0), the [Lucide](https://lucide.dev) icons (ISC) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are in the repository.
+[PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0), the [Lucide](https://lucide.dev) icons (ISC) and the [Onest](https://github.com/googlefonts/onest) font (SIL OFL 1.1); their licenses are in the repository.

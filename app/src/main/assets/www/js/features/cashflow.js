@@ -47,7 +47,7 @@ export const cashflow = {
       const again = cardStatements(state).length;
       el.innerHTML = `${header('Cash flow', months.length > 0)}<section class="empty"><h2>See what comes in and goes out</h2><p>${again
         ? 'Attach your Cartão BB file again: until now the app only kept its installments. You can also attach your Extratos.'
-        : 'Attach a Cartão BB, Extrato BB, Extrato Bradesco or Extrato Caixa file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button><p>You can also add entries by hand with the + button.</p></section>${add}`;
+        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button><p>You can also add entries by hand with the + button.</p></section>${add}`;
     } else {
       const current = (months.find(m => m.month === today) || months[months.length - 1]).month;
       const m = months.find(x => x.month === selected) || months.find(x => x.month === current);
