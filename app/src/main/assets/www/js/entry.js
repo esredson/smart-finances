@@ -1,7 +1,7 @@
 // The panel for one entry, the same on every screen: rename it, give it a category, or leave it out of the totals.
 import { state, save } from './store.js';
 import { nameOf, setName, namedLike, isIgnored, setIgnored, autoReason, categoryOf, brl } from './model.js';
-import { fullDate } from './dates.js';
+import { fullDate, monthYear } from './dates.js';
 import { source } from './sources.js';
 import { sign, chooseCategory } from './categories.js';
 import { esc, icon, openSheet, closeSheet, toast } from './ui.js';
@@ -21,7 +21,7 @@ export function askIgnore(e, value, done) {
     { one: () => apply(false), all: () => apply(true) }, verb);
 }
 
-/** day: when an installment is charged. */
+/** day: when an installment is counted in Cash flow. */
 export function openEntry(e, { src, day, refresh }) {
   const name = nameOf(state, e), off = isIgnored(state, e), reason = autoReason(state, e), category = categoryOf(state, e);
   const chosen = e.id in state.ignored || nameOf(state, e).trim().toLowerCase() in state.ignoredNames;
@@ -33,8 +33,8 @@ export function openEntry(e, { src, day, refresh }) {
     <div class="acts two"><button type="button" class="btn soft" data-do="ignore">${off ? 'Count it' : 'Ignore'}</button><button class="btn">Save name</button></div>
     <p class="hint">${off ? esc(reason && !chosen ? `${reason}, so it isn’t in the totals.` : 'You left it out of the totals.') : e.total ? 'Ignoring leaves all its installments out of the totals, on both screens.' : 'Ignoring leaves it out of the totals.'}</p>
     <dl class="more">${line('On the file', [e.raw, e.place].filter(Boolean).join(', '))}${e.type && e.type !== e.raw ? line('Type', e.type) : ''}
-      ${line(e.total ? 'Bought' : 'Date', fullDate(e.date))}${e.total ? line('Charged this month', fullDate(day)) : ''}
-      ${line('From', `${source(src).name}${e.card ? `, ${e.holder}, ending ${e.card}` : ''}`)}${line('Listed under', e.category === 'Compras parceladas' ? '' : e.category)}
+      ${line(e.total ? 'Bought' : 'Date', fullDate(e.date))}${e.total ? line('Counted in Cash flow on', day && fullDate(day)) : ''}
+      ${line('From', `${source(src).name}${e.card ? `, ${e.holder}, ending ${e.card}` : ''}`)}${line('Listed under', e.category === 'Compras parceladas' ? '' : e.category)}${line('Card statement', e.invoice && monthYear(e.invoice))}
       ${line(e.total ? 'Full price' : 'Value', e.total ? `${e.total} × ${brl(e.cents)} = ${brl(e.cents * e.total)}` : brl(e.cents))}</dl>`, {
     submit: () => { if (rename()) done('Name saved'); else closeSheet(); },
     reset: () => { rename(e.raw); done('Using the original name'); },

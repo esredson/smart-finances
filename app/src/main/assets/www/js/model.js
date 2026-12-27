@@ -142,16 +142,11 @@ function covered(state, src, month) {
   return { from: parts[0][0], to, hole, all: !hole && parts[0][0] === start && to === end };
 }
 
-/** Whether some day of a month, up to the last day any file covers, isn't covered. */
-function hasHole(c, month, lastDay) {
-  const start = iso(Math.floor(month / 12), month % 12 + 1, 1), end = monthEnd(start) < lastDay ? monthEnd(start) : lastDay;
-  return start <= lastDay && (!c || c.hole || c.from > start || c.to < end);
-}
-
 // Installments
 
 /**
- * Every month from the first installment to the last, by the day each one is charged.
+ * Every month from the first installment to the last, by the card statement each one is on: what's on December's
+ * statement is in December, whatever the day of the purchase. Cash flow uses the day instead (see chargedOn).
  * Installments that no statement lists are worked out from the statements that list the purchase.
  */
 export function timeline(state, today) {
@@ -163,27 +158,23 @@ export function timeline(state, today) {
     const first = found[0], last = found[found.length - 1], off = isIgnored(state, last.e);
     for (let n = 1; n <= last.e.total; n++) {
       const listed = found.find(f => f.e.current === n), from = listed || (n < first.e.current ? first : last);
-      const date = chargedOn(from.e, n, chargeShift(from.e, from.st));
-      if (n > last.e.current) {
-        // Missing from a later statement that should have it: the purchase was canceled or paid off.
-        const next = files.find(s => s.closing > last.st.closing && s.closing >= date);
-        if (next && date > addMonths(next.closing, -1)) break;
-      }
-      const m = monthOf(date);
-      byMonth.set(m, [...(byMonth.get(m) || []), { ...from.e, at: n, charged: date, off }]);
+      const m = from.st.month + n - from.e.current;
+      // Missing from a later statement that should have it: the purchase was canceled or paid off.
+      if (n > last.e.current && files.some(s => s.month === m)) break;
+      byMonth.set(m, [...(byMonth.get(m) || []), { ...from.e, at: n, invoice: m, off }]);
     }
   }
-  const src = readable[0], current = monthOf(today), known = [...byMonth.keys(), current];
-  const lastDay = files[files.length - 1].closing, months = [];
+  const current = monthOf(today), known = [...byMonth.keys(), current];
+  const newest = files[files.length - 1].month, months = [];
   for (let month = Math.min(...known); month <= Math.max(...known); month++) {
-    const active = byMonth.get(month) || [], counted = active.filter(p => !p.off), c = covered(state, src, month);
+    const active = byMonth.get(month) || [], counted = active.filter(p => !p.off), covered = files.some(s => s.month === month);
     const ending = sum(counted.filter(p => p.at === p.total)), starting = sum(counted.filter(p => p.at === 1));
     months.push({
       month, active, total: sum(counted), ending, starting, balance: ending - starting,
       after: counted.reduce((s, p) => s + p.cents * (p.total - p.at), 0),
-      covered: !!c, past: month < current,
+      covered, past: month < current,
       // Purchases that ended before the first statement, or between two, are unknown.
-      partial: hasHole(c, month, lastDay),
+      partial: !covered && month < newest,
     });
   }
   return { months, current };
@@ -199,7 +190,7 @@ export function cashFlow(state) {
     if (!st.full) continue;
     for (const e of st.entries) {
       const date = e.total ? chargedOn(e, e.current, chargeShift(e, st)) : e.date, m = monthOf(date);
-      byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: date, src, off: isIgnored(state, e), reason: autoReason(state, e) }]);
+      byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: date, src, ...(src.closes === 'statement' ? { invoice: st.month } : {}), off: isIgnored(state, e), reason: autoReason(state, e) }]);
     }
   }
   for (const e of Object.values(state.manual)) {

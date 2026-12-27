@@ -36,7 +36,7 @@ export const installments = {
       pickMonth(el, refresh, v => { selected = v; });
       wire(el, sorts, 'sort', refresh);
       wireTiles(el, m.active, refresh);
-      el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const p = m.active.find(x => x.id === b.dataset.id); openEntry(p, { src: 'card_bb', day: p.charged, refresh }); }; });
+      el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => { const p = m.active.find(x => x.id === b.dataset.id); openEntry(p, { src: 'card_bb', refresh }); }; });
     }
     wireHeader(el);
   },
@@ -53,7 +53,7 @@ function chart(months, sel, current) {
 }
 
 function facts(m) {
-  if (m.partial) return `<p class="facts partial">Your files don’t cover every day of this month. Purchases that ended before them aren’t included, so the real amount may be higher.</p>`;
+  if (m.partial) return `<p class="facts partial">You haven’t attached the Cartão BB statement of this month. Purchases that ended before your next statement aren’t included, so the real amount may be higher.</p>`;
   const line = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
   return `<dl class="facts">
     ${line('Ending this month', brl(m.ending))}
