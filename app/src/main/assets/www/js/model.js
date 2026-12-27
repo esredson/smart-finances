@@ -42,20 +42,64 @@ function withIds(purchases, known) {
 
 // Names and categories
 
-export const nameOf = (state, e) => state.names[e.key] || e.raw;
-export function setName(state, e, name) {
-  const before = plain(nameOf(state, e));
-  if (name && name !== e.raw) state.names[e.key] = name; else delete state.names[e.key];
-  // What was extended to the old name goes on with the new one, unless that one has its own.
-  const after = plain(nameOf(state, e));
-  if (state.sameName[before]) state.sameName[after] ??= state.sameName[before];
-  if (before in state.ignoredNames) state.ignoredNames[after] ??= state.ignoredNames[before];
-  if (!namedLike(state, before).length) { delete state.sameName[before]; delete state.ignoredNames[before]; }
-  followNames(state, namedLike(state, nameOf(state, e)));
+const plain = name => name.trim().toLowerCase();
+const byHandKey = e => e.key.startsWith('manual|'); // its name is its own, changed in its form
+/**
+ * A name can be for one entry, for everything recognized as the same thing (e.key, the only way up to 1.17),
+ * or for everything with the same original name. The first of these that has one is used.
+ */
+const own = e => (e.total ? e.key : `e|${e.id}`), general = e => `raw|${plain(e.raw)}`;
+const nameRule = (state, e) => (byHandKey(e) ? undefined : [own(e), e.key, general(e)].find(k => k in state.names));
+export function nameOf(state, e) { const rule = nameRule(state, e); return rule ? state.names[rule] : e.raw; }
+
+/** Whether a new name for these entries can also be used in files still to come. */
+export const canLast = (state, entries) => entries.some(e => !byHandKey(e) && nameRule(state, e) !== own(e));
+
+/** name: empty to go back to the original of each one. all: for every entry shown with the same name, and the ones in files still to come. Otherwise only for this one. */
+export function setName(state, e, name, all) {
+  const entries = all ? namedLike(state, nameOf(state, e)) : [e];
+  const whole = all || (!canLast(state, entries) && namedLike(state, nameOf(state, e)).length === 1);
+  const rules = new Map(entries.map(x => [x, !byHandKey(x) && (all ? nameRule(state, x) || general(x) : own(x))]));
+  changeNames(state, entries, whole, () => {
+    for (const [x, rule] of rules) {
+      const wanted = name || x.raw;
+      if (!rule) { state.manual[x.id].raw = wanted; continue; }
+      delete state.names[rule];
+      if (nameOf(state, x) !== wanted) state.names[rule] = wanted;
+    }
+  });
+  return entries.length;
+}
+/** Every name given: { key, kind: 'one', 'type' or 'all', entries that use it }. */
+export function nameRules(state) {
+  const using = new Map(Object.keys(state.names).map(k => [k, []]));
+  for (const e of new Map(everyEntry(state).map(e => [e.id, e])).values()) using.get(nameRule(state, e))?.push(e);
+  return [...using].map(([key, entries]) => ({ key, kind: /^[ep]\|/.test(key) ? 'one' : key.startsWith('raw|') ? 'all' : 'type', entries }));
+}
+/** Goes back to the name the entries had without it. Returns how many entries it was for. */
+export function removeName(state, key) {
+  const { entries } = nameRules(state).find(r => r.key === key);
+  changeNames(state, entries, true, () => { delete state.names[key]; });
+  return entries.length;
+}
+/** What was extended to the old name goes on with the new one, unless that one has its own. whole: the old name is given up. */
+function changeNames(state, entries, whole, change) {
+  const old = entries.map(e => ({ e, name: plain(nameOf(state, e)), off: isIgnored(state, e) }));
+  change();
+  for (const { e, name, off } of old) {
+    const now = plain(nameOf(state, e));
+    if (now === name) continue;
+    if (whole) {
+      if (state.sameName[name]) state.sameName[now] ??= state.sameName[name];
+      if (name in state.ignoredNames) state.ignoredNames[now] ??= state.ignoredNames[name];
+    } else if (!(now in state.ignoredNames) && isIgnored(state, e) !== off) state.ignored[e.id] = off;
+  }
+  if (whole) for (const name of new Set(old.map(o => o.name))) if (!namedLike(state, name).length) { delete state.sameName[name]; delete state.ignoredNames[name]; }
+  followNames(state, entries);
 }
 
 const everyEntry = state => [...Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries), ...Object.values(state.manual)];
-const plain = name => name.trim().toLowerCase();
+export const entryById = (state, id) => everyEntry(state).find(e => e.id === id);
 /** Every entry, in any month, that is shown with this name. */
 export function namedLike(state, name) {
   return [...new Map(everyEntry(state).filter(e => plain(nameOf(state, e)) === plain(name)).map(e => [e.id, e])).values()];

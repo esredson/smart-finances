@@ -9,7 +9,8 @@
 //   date: for installments, the day of the purchase. What's on a card statement counts in its month (see model.js).
 //   flow: 'in', 'out' or 'refund'. auto: why it isn't counted unless the person says so (see model.js).
 //   current, total: only for installments.
-// names[key] = the name the person gave, used everywhere.
+// names[rule] = the name the person gave. The rule is 'e|' + entry id for a single entry (for an installment purchase, its key),
+//   'raw|' + the original name in lower case for all with it, or, from versions up to 1.17, the key of what it's for.
 // categories = [{ id, name, icon }], and categoryOf[entry id] = category id.
 // sameName[name in lower case] = category id, for new entries with that name. Only for names the person asked to extend.
 // ignored[id] = true or false, chosen by the person. ignoredNames[name in lower case]: the same, for every entry with that name.

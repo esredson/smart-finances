@@ -3,6 +3,7 @@ import { phone } from '../bridge.js';
 import { source } from '../sources.js';
 import { esc, icon, openSheet, closeSheet, toast } from '../ui.js';
 import { manageCategories } from '../categories.js';
+import { manageNames, manageIgnored, namesText, ignoredText } from '../names.js';
 import { exportBackup, importBackup } from '../backup.js';
 import * as drive from '../sync/sync.js';
 
@@ -21,6 +22,8 @@ export const settings = {
   render(el, { restart, refresh, go }) {
     el.innerHTML = `<header class="head sub"><button class="round" id="back" aria-label="Back">${icon.left}</button><h1>Settings</h1></header><div class="set">
       <button class="row" id="categories"><div>Categories<small>${state.categories.length ? `${state.categories.length} created` : 'Create categories and choose their icons'}</small></div>${icon.chevron}</button>
+      <button class="row" id="given"><div>Names<small>${namesText()}</small></div>${icon.chevron}</button>
+      <button class="row" id="left"><div>Ignored entries<small>${ignoredText()}</small></div>${icon.chevron}</button>
       ${driveSection()}
       <h2>Reminders</h2>
       <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. The Extratos close on the last day of the month.</p>
@@ -35,6 +38,8 @@ export const settings = {
     const on = (id, fn) => { const n = el.querySelector('#' + id); if (n) n.onclick = fn; };
     on('back', () => go('cashflow'));
     on('categories', () => manageCategories(refresh));
+    on('given', () => manageNames(refresh));
+    on('left', () => manageIgnored(refresh));
     on('start', () => drive.connect('start'));
     on('join', () => drive.connect('join'));
     on('status', drive.openStatus);
