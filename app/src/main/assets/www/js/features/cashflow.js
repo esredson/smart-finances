@@ -103,9 +103,11 @@ const line = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
 
 function facts(m) {
   if (only) return installmentFacts(m);
+  const past = m.month < monthOf(todayIso());
+  if (m.forecast && past) return '<div class="gaps ahead"><p>Estimated: only the installments, worked out from your other card statements. Attach this month’s files to see everything.</p><button class="link" data-attach>Attach file</button></div>';
   if (m.forecast) return '<div class="gaps ahead"><p>Expected: only the installments you still have to pay, from your newest card statement. Your files for this month will complete it.</p></div>';
   const missing = m.gaps.length ? `<div class="gaps"><p>${m.gaps.map(esc).join('<br>')}</p><button class="link" data-attach>Attach file</button></div>` : '';
-  return m.empty ? missing : `<dl class="facts"><div class="key"><dt>Balance</dt><dd class="${m.balance > 0 ? 'up' : ''}">${brl(m.balance)}</dd></div>${m.expected ? line('Expected installments included', brl(m.expected)) : ''}</dl>${missing}`;
+  return m.empty ? missing : `<dl class="facts"><div class="key"><dt>Balance</dt><dd class="${m.balance > 0 ? 'up' : ''}">${brl(m.balance)}</dd></div>${m.expected ? line(`${past ? 'Estimated' : 'Expected'} installments included`, brl(m.expected)) : ''}</dl>${missing}`;
 }
 
 function installmentFacts(m) {
@@ -186,7 +188,7 @@ function row(e, tiled, alone = false) {
   const date = groupedBy() === 'day' && !alone && !e.total ? '' : dated(e), left = e.total - e.current;
   const about = (only
     ? [date, `${e.current} of ${e.total}`, left ? `${left} to go` : 'last one', e.holder]
-    : [date, e.flow === 'refund' ? 'Refund' : '', e.expected ? 'Expected' : '', e.src.name, e.type && e.type !== e.raw ? e.type : e.place, e.holder, e.total ? `${e.current} of ${e.total}` : '']).filter(Boolean).join(', ');
+    : [date, e.flow === 'refund' ? 'Refund' : '', e.expected ? (e.month < monthOf(todayIso()) ? 'Estimated' : 'Expected') : '', e.src.name, e.type && e.type !== e.raw ? e.type : e.place, e.holder, e.total ? `${e.current} of ${e.total}` : '']).filter(Boolean).join(', ');
   const small = esc(e.off && e.reason ? [date, e.reason].filter(Boolean).join(', ') : about), full = only ? `${brl(e.cents * e.total)} total` : '';
   return `<div class="item slim${tiled ? '' : ' bare'}${e.off ? ' off' : ''}">${tiled ? tile(e) : ''}<button class="body" data-id="${esc(e.id)}" data-in="${e.month}" aria-label="${name}, ${value}, ${esc(about)}${full ? `, ${full}` : ''}${e.off ? ', not counted' : ''}">
     <div class="r"><div class="n"><span>${name}</span></div><div class="v${out ? '' : ' plus'}">${value}</div></div>${original(e)}

@@ -13,7 +13,7 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 - Entries can be renamed or ignored. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Search in every month by name, original name or value.
-- Coming months with the installments still to be paid.
+- Past and coming months without a card statement show the installments worked out from the others.
 - Backup export and import.
 - Sync with Google Drive, alone or with other people, by sharing a Drive folder.
 

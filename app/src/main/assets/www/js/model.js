@@ -159,7 +159,7 @@ export const byHand = { id: 'manual', name: 'Added by hand' };
 /**
  * Everything listed on the attached files or added by hand. What's on a card statement belongs to its month, as a whole,
  * since that's when it's paid. Everything else belongs to the month it happened. Every entry keeps its own date.
- * After the newest card statement, the installments still to be paid are included too, marked as expected.
+ * Months without a card statement have the installments worked out from the others, marked as expected.
  */
 export function cashFlow(state) {
   const byMonth = new Map(), put = (month, e) => byMonth.set(month, [...(byMonth.get(month) || []), { ...e, month }]);
@@ -168,10 +168,10 @@ export function cashFlow(state) {
     for (const e of st.entries) put(src.closes === 'statement' ? st.month : monthOf(e.date), { ...e, src, off: isIgnored(state, e), reason: autoReason(state, e) });
   }
   for (const e of Object.values(state.manual)) put(monthOf(e.date), { ...e, src: byHand, off: isIgnored(state, e), reason: null });
-  const newest = cardStatements(state).pop();
-  if (newest) for (const m of installments(state, newest.closing)) {
-    // A payment of the card in that month already has them.
-    if (m.month > newest.month && !(byMonth.get(m.month) || []).some(e => e.auto === 'pays-card' && !e.off)) m.entries.forEach(e => put(m.month, e));
+  const cards = cardStatements(state);
+  if (cards.length) for (const m of installments(state, cards[cards.length - 1].closing)) {
+    // The statement itself, or a payment of the card in that month, already has them.
+    if (!cards.some(s => s.full && s.month === m.month) && !(byMonth.get(m.month) || []).some(e => e.auto === 'pays-card' && !e.off)) m.entries.forEach(e => put(m.month, { ...e, expected: true }));
   }
   const all = [...byMonth.keys()], months = [];
   if (!all.length) return [];
