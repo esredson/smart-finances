@@ -6,7 +6,7 @@
 // entry = { id, key, date, raw, type, place, category, cents, flow, auto, card, holder, current, total }
 //   id: this entry; an installment purchase has the same id in every statement, which links all screens.
 //   key: what is recognized as the same thing in other statements. category: as printed on the file.
-//   date: for installments, the day of the purchase (they count in the month of their statement, see model.js).
+//   date: for installments, the day of the purchase. What's on a card statement counts in its month (see model.js).
 //   flow: 'in', 'out' or 'refund'. auto: why it isn't counted unless the person says so (see model.js).
 //   current, total: only for installments.
 // names[key] = the name the person gave, used everywhere.
@@ -19,13 +19,13 @@ import { hasIcon } from './icons.js';
 
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['pays-card', 'card-paid'];
-const SORTS = { sort: ['remaining', 'installment', 'total', 'category'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
+const SORTS = { sort: ['remaining', 'installment', 'total'], groupInstallments: ['category', 'none'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
   app: 'smart-finances', v: 7,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
   names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {}, ignoredNames: {}, manual: {},
   settings: {
-    sort: { by: 'remaining', dir: 'asc' }, group: { by: 'category', dir: 'desc' },
+    sort: { by: 'remaining', dir: 'asc' }, groupInstallments: { by: 'category', dir: 'desc' }, group: { by: 'category', dir: 'desc' },
     sortInCategory: { by: 'date', dir: 'desc' }, sortInDay: { by: 'value', dir: 'desc' },
   },
 });

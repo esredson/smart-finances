@@ -8,8 +8,9 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 - Income and expenses by month, from every attached file, without counting card payments twice.
 - Entries grouped by category or day, under a chart that leads to each group.
 - Your own categories, each with an icon, for one entry or for everything with the same name.
-- Installments of past, current and future months, by the card statement each one is on. Everything else counts on the day it happened.
-- An entry renamed or ignored on one screen changes on the others. A name is used everywhere it appears.
+- What's on a card statement counts in its month, when it's paid. Everything else counts in the month it happened.
+- A filter for only the installments, in past, current and future months, with what's left to pay.
+- Entries can be renamed or ignored. A name is used everywhere it appears.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Search in every month by name, original name or value.
 - Coming months with the installments still to be paid.
@@ -48,7 +49,7 @@ The only permission asked for is `drive.file`: the files and folders the person 
 ## Code
 
 - `app/src/main/java`: file picker, reminders and the page that hosts the screens.
-- `app/src/main/assets/www`: the screens. To add a feature, create a file in `js/features/` and list it in `js/app.js`.
+- `app/src/main/assets/www`: the screens. To add a screen, create a file in `js/features/` and list it in `js/app.js`.
 - `js/sources.js`: the kinds of file. To support a new one, write its `detect` and `parse`.
 - `js/parsers/`: one reader for each kind of file, each checked against the bank's own totals. `js/model.js` does the calculations.
 - `js/sync/`: `merge.js` joins two copies item by item, `drive.js` talks to Google, `sync.js` decides when. `Net.java` only lets

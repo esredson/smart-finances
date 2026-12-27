@@ -17,9 +17,9 @@ function driveSection() {
 }
 
 export const settings = {
-  id: 'settings', label: 'Settings', icon: icon.settings,
-  render(el, { restart, refresh }) {
-    el.innerHTML = `<header class="head"><h1>Settings</h1></header><div class="set">
+  id: 'settings',
+  render(el, { restart, refresh, go }) {
+    el.innerHTML = `<header class="head sub"><button class="round" id="back" aria-label="Back">${icon.left}</button><h1>Settings</h1></header><div class="set">
       <button class="row" id="categories"><div>Categories<small>${state.categories.length ? `${state.categories.length} created` : 'Create categories and choose their icons'}</small></div>${icon.chevron}</button>
       ${driveSection()}
       <h2>Reminders</h2>
@@ -33,6 +33,7 @@ export const settings = {
       <button class="btn bad" id="erase">Erase everything</button></div>`;
 
     const on = (id, fn) => { const n = el.querySelector('#' + id); if (n) n.onclick = fn; };
+    on('back', () => go('cashflow'));
     on('categories', () => manageCategories(refresh));
     on('start', () => drive.connect('start'));
     on('join', () => drive.connect('join'));

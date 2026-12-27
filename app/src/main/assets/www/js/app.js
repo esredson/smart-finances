@@ -6,28 +6,24 @@ import { onBackup, onExported } from './backup.js';
 import { openFiles } from './files.js';
 import * as drive from './sync/sync.js';
 import { cashflow } from './features/cashflow.js';
-import { installments } from './features/installments.js';
 import { settings } from './features/settings.js';
 
-// To add a feature: create a file in features/ and list it here, before settings.
-// Up to three features share the bar with Settings.
-const features = [cashflow, installments, settings];
+// To add a screen: create a file in features/, list it here, and give it a way in with go(id).
+const features = [cashflow, settings];
 
 let current = features[0];
 // The header stays in sight; a line under it shows when something is behind it.
 document.getElementById('view').addEventListener('scroll', e => e.target.classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true });
-const view = document.getElementById('view'), nav = document.getElementById('nav');
+const view = document.getElementById('view');
 
 function refresh() {
   const top = view.scrollTop;
   view.innerHTML = '<div class="page"></div>';
   current.render(view.firstChild, { go, refresh, restart });
   view.scrollTop = top;
-  nav.innerHTML = `<div>${features.map(f => `<button data-go="${f.id}"${f === current ? ' aria-current="page"' : ''}>${f.icon}${f.label}</button>`).join('')}</div>`;
-  nav.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
 }
-/** After the data changes: every screen goes back to the current month. */
-function restart() { features.forEach(f => f.reset && f.reset()); go(current === settings ? features[0].id : current.id); }
+/** After the data changes: back to the current month. */
+function restart() { features.forEach(f => f.reset && f.reset()); go(features[0].id); }
 function go(id) { current.leave?.(); current = features.find(f => f.id === id); refresh(); view.scrollTop = 0; }
 
 document.documentElement.dataset.theme = phone.dark() ? 'dark' : 'light';

@@ -1,5 +1,5 @@
 // Pure calculations: no screen code, no storage.
-import { addDays, addMonths, dayMonth, iso, monthOf, parts } from './dates.js';
+import { addDays, addMonths, dayMonth, iso, monthOf, parts, yearOf } from './dates.js';
 import { readable } from './sources.js';
 
 const list = (state, id) => Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
@@ -104,30 +104,15 @@ export function setIgnored(state, e, value, all) {
   } else if (isIgnored(state, e) !== value) state.ignored[e.id] = value;
 }
 
-// Which days a card statement covers
-
 export const cardStatements = state => list(state, 'card_bb');
-/** A card statement can't list anything bought on this day or before, except installments. Some slack, since closing days move. */
-const tooEarly = st => addDays(addMonths(st.closing, -1), -4);
 
-/** Days covered by a file: [first, last]. */
-function covers(state, src, st) {
-  if (src.closes === 'month-end') return [st.from, st.to];
-  const files = list(state, src.id), before = files[files.indexOf(st) - 1];
-  if (before && monthOf(st.closing) - monthOf(before.closing) === 1) return [addDays(before.closing, 1), st.closing];
-  // The first purchase tells when the period started, since the statement doesn't.
-  const days = st.entries.filter(e => !e.total && e.flow === 'out' && e.date > tooEarly(st)).map(e => e.date).sort();
-  return [days[0] || addDays(addMonths(st.closing, -1), 1), st.closing];
-}
-/** What the files of a source cover in a month: null for nothing, or { from, to, all }. */
+/** What the bank statements of an account cover in a month: null for nothing, or { from, to, all }. */
 function covered(state, src, month) {
-  const start = iso(Math.floor(month / 12), month % 12 + 1, 1), end = monthEnd(start);
-  const parts = list(state, src.id).filter(s => s.full || src.closes === 'statement').map(s => covers(state, src, s))
-    .map(([a, b]) => [a > start ? a : start, b < end ? b : end]).filter(([a, b]) => a <= b).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const start = iso(yearOf(month), month % 12 + 1, 1), end = monthEnd(start);
+  const parts = list(state, src.id).map(s => [s.from > start ? s.from : start, s.to < end ? s.to : end]).filter(([a, b]) => a <= b);
   if (!parts.length) return null;
-  let to = parts[0][1], hole = false;
-  for (const [a, b] of parts.slice(1)) { if (a > addDays(to, 1)) hole = true; if (b > to) to = b; }
-  return { from: parts[0][0], to, hole, all: !hole && parts[0][0] === start && to === end };
+  const [from, to] = parts[0]; // each month has one file
+  return { from, to, all: from === start && to === end };
 }
 
 // Installments
@@ -139,7 +124,7 @@ function covered(state, src, month) {
  */
 export function timeline(state, today) {
   const files = cardStatements(state);
-  if (!files.length) return { months: [], current: null };
+  if (!files.length) return { months: [] };
   const byMonth = new Map(), seen = new Map();
   for (const st of files) for (const e of st.entries) if (e.total) seen.set(e.id, [...(seen.get(e.id) || []), { e, st }]);
   for (const found of seen.values()) {
@@ -149,60 +134,60 @@ export function timeline(state, today) {
       const m = from.st.month + n - from.e.current;
       // Missing from a later statement that should have it: the purchase was canceled or paid off.
       if (n > last.e.current && files.some(s => s.month === m)) break;
-      byMonth.set(m, [...(byMonth.get(m) || []), { ...from.e, at: n, invoice: m, off }]);
+      byMonth.set(m, [...(byMonth.get(m) || []), { ...from.e, current: n, month: m, off }]);
     }
   }
   const current = monthOf(today), known = [...byMonth.keys(), current];
   const newest = files[files.length - 1].month, months = [];
   for (let month = Math.min(...known); month <= Math.max(...known); month++) {
     const active = byMonth.get(month) || [], counted = active.filter(p => !p.off), covered = files.some(s => s.month === month);
-    const ending = sum(counted.filter(p => p.at === p.total)), starting = sum(counted.filter(p => p.at === 1));
+    const ending = sum(counted.filter(p => p.current === p.total)), starting = sum(counted.filter(p => p.current === 1));
     months.push({
       month, active, total: sum(counted), ending, starting, balance: ending - starting,
-      after: counted.reduce((s, p) => s + p.cents * (p.total - p.at), 0),
-      covered, past: month < current,
+      after: counted.reduce((s, p) => s + p.cents * (p.total - p.current), 0),
+      covered,
       // Purchases that ended before the first statement, or between two, are unknown.
       partial: !covered && month < newest,
     });
   }
-  return { months, current };
+  return { months };
 }
 
 // Cash flow
 
 export const byHand = { id: 'manual', name: 'Added by hand' };
 /**
- * Everything listed on the attached files or added by hand, by the day it happened, or for installments by the month of their statement.
+ * Everything listed on the attached files or added by hand. What's on a card statement belongs to its month, as a whole,
+ * since that's when it's paid. Everything else belongs to the month it happened. Every entry keeps its own date.
  * After the newest card statement, the installments still to be paid are included too, marked as expected.
  */
 export function cashFlow(state) {
-  const byMonth = new Map();
+  const byMonth = new Map(), put = (month, e) => byMonth.set(month, [...(byMonth.get(month) || []), { ...e, month }]);
   for (const src of readable) for (const st of list(state, src.id)) {
     if (!st.full) continue;
-    for (const e of st.entries) {
-      // Statements show installments with the day of the purchase only: each one counts on that day, in the month of its statement.
-      const date = e.total ? addMonths(e.date, st.month - monthOf(e.date)) : e.date, m = monthOf(date);
-      byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: date, src, ...(src.closes === 'statement' ? { invoice: st.month } : {}), off: isIgnored(state, e), reason: autoReason(state, e) }]);
-    }
+    for (const e of st.entries) put(src.closes === 'statement' ? st.month : monthOf(e.date), { ...e, src, off: isIgnored(state, e), reason: autoReason(state, e) });
   }
-  for (const e of Object.values(state.manual)) {
-    const m = monthOf(e.date);
-    byMonth.set(m, [...(byMonth.get(m) || []), { ...e, day: e.date, src: byHand, off: isIgnored(state, e), reason: null }]);
-  }
-  const newest = cardStatements(state).pop(), card = readable.find(s => s.id === 'card_bb');
-  if (newest) for (const { month, active } of timeline(state, newest.closing).months) if (month > newest.month) {
-    const entries = active.map(p => ({ ...p, current: p.at, day: addMonths(p.date, month - monthOf(p.date)), src: card, reason: null, expected: true }));
-    byMonth.set(month, [...(byMonth.get(month) || []), ...entries]);
+  for (const e of Object.values(state.manual)) put(monthOf(e.date), { ...e, src: byHand, off: isIgnored(state, e), reason: null });
+  const newest = cardStatements(state).pop();
+  if (newest) for (const m of installments(state, newest.closing)) {
+    // A payment of the card in that month already has them.
+    if (m.month > newest.month && !(byMonth.get(m.month) || []).some(e => e.auto === 'pays-card' && !e.off)) m.entries.forEach(e => put(m.month, e));
   }
   const all = [...byMonth.keys()], months = [];
   if (!all.length) return [];
   for (let month = Math.min(...all); month <= Math.max(...all); month++) {
-    const entries = byMonth.get(month) || [];
-    const expected = entries.filter(e => e.expected);
+    const entries = byMonth.get(month) || [], expected = entries.filter(e => e.expected);
     // forecast: there's nothing else in it yet.
     months.push({ month, entries, ...totals(entries), empty: !entries.length, gaps: gaps(state, month), expected: totals(expected).expenses, forecast: entries.length > 0 && expected.length === entries.length });
   }
   return months;
+}
+/** The same months with only the card's installments, also going back to the first one of every purchase. */
+export function installments(state, today) {
+  const card = readable.find(s => s.id === 'card_bb');
+  return timeline(state, today).months.map(({ active, total, covered, ...m }) => ({
+    ...m, entries: active.map(p => ({ ...p, src: card, reason: null, expected: !covered })), income: 0, expenses: total, empty: !active.length, covered, forecast: !covered && active.length > 0,
+  }));
 }
 export function totals(entries) {
   const total = flow => sum(entries.filter(e => !e.off && e.flow === flow));
@@ -213,6 +198,7 @@ export function totals(entries) {
 /** What is missing from a month, in words. */
 function gaps(state, month) {
   return readable.flatMap(src => {
+    if (src.closes === 'statement') return list(state, src.id).some(s => s.full && s.month === month) ? [] : [`${src.name}: no file`];
     const c = covered(state, src, month);
     if (!c) return [`${src.name}: no file`];
     return c.all ? [] : [`${src.name}: only ${c.from === c.to ? '' : `${+c.from.slice(8)} to `}${dayMonth(c.to)}`];

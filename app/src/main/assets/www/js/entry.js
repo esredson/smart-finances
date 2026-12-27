@@ -1,4 +1,4 @@
-// The panel for one entry, the same on every screen: rename it, give it a category, or leave it out of the totals.
+// The panel for one entry, used for every entry: rename it, give it a category, or leave it out of the totals.
 import { state, save } from './store.js';
 import { nameOf, setName, namedLike, isIgnored, setIgnored, autoReason, categoryOf, brl } from './model.js';
 import { fullDate, monthYear } from './dates.js';
@@ -21,8 +21,7 @@ export function askIgnore(e, value, done) {
     { one: () => apply(false), all: () => apply(true) }, verb);
 }
 
-/** day: when an installment is counted in Cash flow. */
-export function openEntry(e, { src, day, refresh }) {
+export function openEntry(e, { src, refresh }) {
   const name = nameOf(state, e), off = isIgnored(state, e), reason = autoReason(state, e), category = categoryOf(state, e);
   const chosen = e.id in state.ignored || nameOf(state, e).trim().toLowerCase() in state.ignoredNames;
   const line = (t, v) => (v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '');
@@ -31,10 +30,10 @@ export function openEntry(e, { src, day, refresh }) {
     <p>${name === e.raw ? 'The name is used everywhere it appears.' : `Originally ${esc(e.raw)}. <button type="button" class="link" data-do="reset">Use the original name</button>`}</p>
     <button type="button" class="catrow" data-do="category">${sign(category)}<span><small>Category</small>${category ? esc(category.name) : 'None'}</span>${icon.chevron}</button>
     <div class="acts two"><button type="button" class="btn soft" data-do="ignore">${off ? 'Count it' : 'Ignore'}</button><button class="btn">Save name</button></div>
-    <p class="hint">${off ? esc(reason && !chosen ? `${reason}, so it isn’t in the totals.` : 'You left it out of the totals.') : e.total ? 'Ignoring leaves all its installments out of the totals, on both screens.' : 'Ignoring leaves it out of the totals.'}</p>
+    <p class="hint">${off ? esc(reason && !chosen ? `${reason}, so it isn’t in the totals.` : 'You left it out of the totals.') : e.total ? 'Ignoring leaves all its installments out of the totals.' : 'Ignoring leaves it out of the totals.'}</p>
     <dl class="more">${line('On the file', [e.raw, e.place].filter(Boolean).join(', '))}${e.type && e.type !== e.raw ? line('Type', e.type) : ''}
-      ${line(e.total ? 'Bought' : 'Date', fullDate(e.date))}${e.total ? line('Counted in Cash flow on', day && fullDate(day)) : ''}
-      ${line('From', `${source(src).name}${e.card ? `, ${e.holder}, ending ${e.card}` : ''}`)}${line('Listed under', e.category === 'Compras parceladas' ? '' : e.category)}${line('Card statement', e.invoice && monthYear(e.invoice))}
+      ${line(e.total ? 'Bought' : 'Date', fullDate(e.date))}
+      ${line('From', `${source(src).name}${e.card ? `, ${e.holder}, ending ${e.card}` : ''}`)}${line('Listed under', e.category === 'Compras parceladas' ? '' : e.category)}${line('Counted in', src === 'card_bb' ? `${monthYear(e.month)}, on the card statement` : '')}
       ${line(e.total ? 'Full price' : 'Value', e.total ? `${e.total} × ${brl(e.cents)} = ${brl(e.cents * e.total)}` : brl(e.cents))}</dl>`, {
     submit: () => { if (rename()) done('Name saved'); else closeSheet(); },
     reset: () => { rename(e.raw); done('Using the original name'); },
