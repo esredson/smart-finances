@@ -1,8 +1,7 @@
 // Categories: the sign beside each entry, choosing one, and creating or changing them.
 import { state, save } from './store.js';
-import { nameOf, categoryOf, setCategory, namedLike, brl } from './model.js';
+import { nameOf, namedLike } from './model.js';
 import { drawIcon, findIcons } from './icons.js';
-import { askScope, forAll } from './scope.js';
 import { esc, icon, openSheet, closeSheet, toast } from './ui.js';
 
 const count = (n, word) => `${n} ${n === 1 ? word : word.replace(/y$/, 'ie') + 's'}`;
@@ -19,27 +18,9 @@ export function pickCategory(id, done, back) {
   const form = openSheet(`<div class="scroll"><div class="edithead"><button type="button" class="round" data-do="back" aria-label="Back">${icon.left}</button><h2>Choose a category</h2></div>
     ${choices(state.categories.find(c => c.id === id) || null)}</div>
     <div class="foot"><button type="button" class="btn soft" data-do="add">${icon.plus}New category</button></div>`,
-  { back, add: () => editCategory(null, c => done(c.id), () => pickCategory(id, done, back)) }, 'Choose a category');
+  { back, leave: () => { back(); return false; }, add: () => { const here = () => pickCategory(id, done, back); editCategory(null, c => done(c.id), here, here); } }, 'Choose a category');
   form.classList.add('tall');
   form.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => done(b.dataset.pick); });
-}
-
-/** For an entry, and then asks whether it's also for others. */
-export function chooseCategory(e, refresh) {
-  const form = openSheet(`<div class="scroll"><h2>Choose a category</h2><p>${esc(nameOf(state, e))}, ${brl(e.cents)}</p>
-    ${choices(categoryOf(state, e))}</div>
-    <div class="foot"><button type="button" class="btn soft" data-do="add">${icon.plus}New category</button></div>`,
-  { add: () => editCategory(null, pick, () => chooseCategory(e, refresh)) }, 'Choose a category');
-  form.classList.add('tall');
-  form.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => pick(state.categories.find(c => c.id === b.dataset.pick)); });
-
-  function pick(c) {
-    askScope(e, c ? `Move to ${c.name}` : 'Remove from its category', (all, n) => {
-      setCategory(state, e, c?.id, all);
-      save(); closeSheet(); refresh();
-      toast(`${c ? c.name : 'Category removed'}${forAll(n)}`);
-    });
-  }
 }
 
 // Managing them, from Settings
@@ -60,8 +41,8 @@ export function manageCategories(refresh) {
   form.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => editCategory(state.categories.find(c => c.id === b.dataset.edit), again, again); });
 }
 
-/** category: the one to change, or null for a new one. */
-function editCategory(category, done, back) {
+/** category: the one to change, or null for a new one. leave: where to go instead of closing, if there's something to go back to. */
+function editCategory(category, done, back, leave = null) {
   let chosen = category?.icon || null;
   const form = openSheet(`<div class="scroll"><div class="edithead"><button type="button" class="round" data-do="back" aria-label="Back">${icon.left}</button><h2>${category ? 'Change category' : 'New category'}</h2></div>
     <div class="namerow"><span id="preview"></span><input class="field" id="catname" aria-label="Category name" placeholder="Category name" value="${esc(category?.name || '')}" maxlength="40" autocomplete="off" autocapitalize="sentences"></div>
@@ -70,7 +51,7 @@ function editCategory(category, done, back) {
     <input class="field small" id="find" type="search" aria-label="Search icons" placeholder="Search icons, like “car” or “food”" autocomplete="off">
     <div id="icons"></div></div>
     <div class="foot ${category ? 'pairbtn' : ''}">${category ? '<button type="button" class="btn bad" data-do="remove">Delete</button>' : ''}<button class="btn">${category ? 'Save changes' : 'Create category'}</button></div>`,
-  { back, submit, remove }, category ? 'Change category' : 'New category');
+  { back, submit, remove, ...(leave ? { leave: () => { leave(); return false; } } : {}) }, category ? 'Change category' : 'New category');
   form.classList.add('tall');
   const $ = id => form.querySelector('#' + id);
   const preview = () => { $('preview').innerHTML = chosen ? `<span class="tile big">${drawIcon(chosen, 28)}</span>` : `<span class="tile big none"></span>`; };
@@ -95,7 +76,7 @@ function editCategory(category, done, back) {
     }).sort((a, b) => a.shown.localeCompare(b.shown));
     $('names').innerHTML = `<h3>Names that always get this category</h3>${names.length
       ? names.map(x => `<div class="nameitem"><span>${esc(x.shown)}<small>${count(x.count, 'entry')}</small></span><button type="button" class="round" data-name="${esc(x.n)}" aria-label="Remove ${esc(x.shown)}">${icon.remove}</button></div>`).join('')
-      : '<p>None. To add one, choose this category for an entry and include future ones.</p>'}`;
+      : '<p>None. To add one, choose this category for an entry and pick “future ones” below it.</p>'}`;
     $('names').querySelectorAll('[data-name]').forEach(b => { b.onclick = () => {
       delete state.sameName[b.dataset.name];
       save(); showNames(); toast('Removed. Entries already in this category stay.');

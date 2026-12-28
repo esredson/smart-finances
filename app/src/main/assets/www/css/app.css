@@ -65,7 +65,7 @@ h1, h2, h3 { font-size: inherit; font-weight: inherit; }
 .step[aria-pressed=true] b, .step[aria-pressed=true]:not(.current) .name { color: var(--ink); font-weight: 700; }
 
 /* Shows only the installments */
-.only { display: flex; align-items: center; gap: 9px; margin: 8px var(--pad) 0; min-height: 48px; font-size: 14px; font-weight: 550; } .only i { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--ink-2); display: grid; place-items: center; color: transparent; } .only[aria-checked=true] i { background: var(--bloom); border-color: var(--bloom); color: var(--bloom-ink); }
+.only { display: flex; align-items: center; gap: 9px; margin: 8px var(--pad) 0; min-height: 48px; font-size: 14px; font-weight: 550; }
 .step.two.single { flex-basis: 48px; } .step.single .bar { width: 44px; } .dot.left { background: var(--petal); }
 
 /* Income and expenses side by side */
@@ -165,7 +165,14 @@ h1, h2, h3 { font-size: inherit; font-weight: inherit; }
 .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0; } .cats button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 7px; border-radius: 17px; border: 2px solid transparent; font-weight: 550; font-size: 15px; line-height: 1.2; min-width: 0; } .cats button > span:last-child { overflow-wrap: anywhere; }
 .cats button[aria-pressed=true] { border-color: var(--bloom); }
 .catlist { margin-top: 12px; } .catlist button, .catrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; border-bottom: 1px solid var(--line); } .catlist span:not(.tile), .catrow span:not(.tile) { flex: 1; min-width: 0; } .catlist b { font-weight: 600; font-size: 16px; } .catlist small, .catrow small { display: block; font-size: 13px; color: var(--ink-2); font-weight: 400; } .catlist button > svg, .catrow > svg { color: var(--ink-2); }
-.catrow { margin-top: 12px; border-block: 1px solid var(--line); font-weight: 600; font-size: 16px; }
+.catrow { border: 0; font-weight: 600; font-size: 16px; }
+/* The panel of an entry */
+.part { margin-top: 10px; padding-top: 2px; border-top: 1px solid var(--line); } .part + .part { margin-top: 0; } .part:has(.scope:not([hidden])) { padding-bottom: 14px; }
+.scope { margin-top: 10px; } .part .scope { margin-top: 2px; } .scope[hidden], .hint[hidden], .origin[hidden] { display: none; } .scope button { flex: 1 1 auto; text-align: center; padding: 0 6px; font-size: 13.5px; line-height: 1.2; }
+.check { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 0; font-weight: 600; font-size: 16px; } .check small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.only i, .check i { width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid var(--ink-2); display: grid; place-items: center; color: transparent; } .only[aria-checked=true] i, .check[aria-checked=true] i { background: var(--bloom); border-color: var(--bloom); color: var(--bloom-ink); }
+.sheet .origin { font-size: 13px; margin-top: 4px; } .part + .hint { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 0; }
+.keep { position: sticky; bottom: calc(var(--bottom) + 12px); margin-top: 6px; padding-top: 12px; background: var(--sheet); box-shadow: 0 60px 0 var(--sheet); } .keep ~ .more { position: relative; background: var(--sheet); }
 .round { width: 48px; height: 48px; display: grid; place-items: center; flex: none; } .edithead { display: flex; align-items: center; margin: -10px 0 8px -14px; }
 .namerow { display: flex; align-items: center; gap: 12px; } .namerow .field { min-width: 0; } .field.small { height: 48px; font-size: 16px; font-weight: 450; } .sheet .wrong { color: var(--danger); font-weight: 550; margin: 6px 0; min-height: 21px; }
 #names h3, #kept h3, .iconhead, #icons h3 { font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 18px 0 6px; } .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; } .icons button { height: 50px; display: grid; place-items: center; border-radius: 14px; } .icons button[aria-pressed=true] { background: var(--bloom); color: var(--bloom-ink); }

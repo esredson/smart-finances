@@ -64,7 +64,7 @@ export function sharing(state, e) {
 }
 
 /** name: empty to go back to the original of each one. all: for everything it's shared with, now and in files still to come. */
-export function setName(state, e, name, all) {
+function setName(state, e, name, all) {
   const entries = all ? sharing(state, e).entries : [e];
   const whole = all || (nameRule(state, e) === own(e) && namedLike(state, nameOf(state, e)).length === 1);
   const alike = x => plain(x.raw) === plain(e.raw);
@@ -120,7 +120,7 @@ export const categoryOf = (state, e) => state.categories.find(c => c.id === stat
  * Puts an entry in a category, or in none with an empty id. all: also everything it's shared with,
  * whatever category they had, and the ones in files still to come.
  */
-export function setCategory(state, e, id, all) {
+function setCategory(state, e, id, all) {
   const { names, entries } = all ? sharing(state, e) : { names: [], entries: [e] };
   for (const x of entries) if (id) state.categoryOf[x.id] = id; else delete state.categoryOf[x.id];
   for (const n of names) if (id) state.sameName[plain(n)] = id; else delete state.sameName[plain(n)];
@@ -148,15 +148,28 @@ export function autoReason(state, e) {
 }
 export const isIgnored = (state, e) => state.ignored[e.id] ?? state.ignoredNames[plain(nameOf(state, e))] ?? !!autoReason(state, e);
 /** all: for everything it's shared with, now and in files still to come. */
-export function setIgnored(state, e, value, all) {
+function setIgnored(state, e, value, all) {
   const { names, entries } = all ? sharing(state, e) : { names: [], entries: [e] };
   for (const x of entries) delete state.ignored[x.id];
-  for (const n of names) {
-    delete state.ignoredNames[plain(n)];
-    // Counting is the usual, so it only needs a rule for what the app leaves out by itself.
-    if (value || namedLike(state, n).some(x => isIgnored(state, x))) state.ignoredNames[plain(n)] = value;
-  }
+  for (const n of names) ignoreName(state, n, value);
   if (!all && isIgnored(state, e) !== value) state.ignored[e.id] = value;
+}
+function ignoreName(state, name, value) {
+  delete state.ignoredNames[plain(name)];
+  // Counting is the usual, so it only needs a rule for what the app leaves out by itself.
+  if (value || namedLike(state, name).some(x => isIgnored(state, x))) state.ignoredNames[plain(name)] = value;
+}
+
+/** Several changes to an entry at once. Each is null or { value, all }, where all is for everything it's shared with before any of them. */
+export function changeEntry(state, e, { name, category, off }) {
+  if (category) setCategory(state, e, category.value, category.all);
+  if (off) setIgnored(state, e, off.value, off.all);
+  if (!name) return;
+  setName(state, e, name.value === e.raw ? '' : name.value, name.all);
+  if (!name.all) return;
+  // The ones in files still to come will have the new name, so what was chosen for all goes with it, even if that name had something else.
+  if (category?.all) { if (category.value) state.sameName[plain(name.value)] = category.value; else delete state.sameName[plain(name.value)]; }
+  if (off?.all) ignoreName(state, name.value, off.value);
 }
 
 export const cardStatements = state => list(state, 'card_bb');

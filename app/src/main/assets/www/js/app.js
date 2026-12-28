@@ -1,6 +1,6 @@
 import { phone, answered } from './bridge.js';
 import { init, pending } from './store.js';
-import { closeSheet, sheetOpen } from './ui.js';
+import { dismissSheet, sheetOpen } from './ui.js';
 import { onPdf } from './attach.js';
 import { onBackup, onExported } from './backup.js';
 import { openFiles } from './files.js';
@@ -35,7 +35,7 @@ window.app = {
     document.documentElement.style.setProperty('--top', top + 'px');
     document.documentElement.style.setProperty('--bottom', bottom + 'px');
   },
-  back() { if (sheetOpen()) { closeSheet(); return true; } if (current.back?.(refresh)) return true; if (current !== features[0]) { go(features[0].id); return true; } return false; },
+  back() { if (sheetOpen()) { dismissSheet(); return true; } if (current.back?.(refresh)) return true; if (current !== features[0]) { go(features[0].id); return true; } return false; },
   resumed() { if (!sheetOpen()) refresh(); drive.sync(true); },
   answered,
   signedIn(uri) { drive.signedIn(uri); },

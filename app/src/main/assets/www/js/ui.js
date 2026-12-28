@@ -24,15 +24,19 @@ export const icon = {
 const layer = () => document.getElementById('layer');
 export const sheetOpen = () => !!layer().firstChild;
 let returnFocus = null;
-export function closeSheet() { layer().innerHTML = ''; if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true }); returnFocus = null; }
-/** Opens a panel from the bottom. `on` maps data-do names to handlers. */
+export function closeSheet() { leave = null; layer().innerHTML = ''; if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true }); returnFocus = null; }
+let leave = null;
+/** Closes it as the person asks, by touching outside or going back, unless the sheet has something to do first. */
+export function dismissSheet() { if (!leave || leave() !== false) closeSheet(); }
+/** Opens a panel from the bottom. `on` maps data-do names to handlers, and can have `submit` and `leave`, which returns false to stay. */
 export function openSheet(html, on = {}, label = '') {
   const still = sheetOpen() ? ' still' : '';
   if (!still) returnFocus = document.activeElement;
   document.getElementById('toast').classList.remove('on');
   layer().innerHTML = `<div class="scrim${still}"></div><form novalidate class="sheet${still}" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</form>`;
   const form = layer().querySelector('.sheet');
-  layer().querySelector('.scrim').onclick = closeSheet;
+  layer().querySelector('.scrim').onclick = dismissSheet;
+  leave = on.leave || null;
   form.onsubmit = e => { e.preventDefault(); if (on.submit) on.submit(form); };
   form.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => (b.dataset.do === 'close' ? closeSheet() : on[b.dataset.do](form)); });
   return form;
