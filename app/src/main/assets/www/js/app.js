@@ -46,7 +46,7 @@ window.app = {
 app.insets(...phone.insets().split(',').map(Number));
 drive.start(refresh); // before the first drawing, which shows its sign
 refresh();
-setInterval(() => { if (!sheetOpen() && current !== settings && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
+setInterval(() => { if (!sheetOpen() && document.querySelector('.slot') && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
 const action = phone.launchAction();
 if (action.startsWith('picked')) app.picked(action.split(':')[1]); else if (action === 'reminder') app.reminderTapped();
 else if (action.startsWith('signedin:')) app.signedIn(action.slice(9));

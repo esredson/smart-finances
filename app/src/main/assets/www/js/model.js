@@ -52,15 +52,26 @@ const own = e => (e.total ? e.key : `e|${e.id}`), general = e => `raw|${plain(e.
 const nameRule = (state, e) => (byHandKey(e) ? undefined : [own(e), e.key, general(e)].find(k => k in state.names));
 export function nameOf(state, e) { const rule = nameRule(state, e); return rule ? state.names[rule] : e.raw; }
 
-/** Whether a new name for these entries can also be used in files still to come. */
-export const canLast = (state, entries) => entries.some(e => !byHandKey(e) && nameRule(state, e) !== own(e));
+/** The name it has when it wasn't given one only for it. */
+const usual = (state, e) => { const rule = byHandKey(e) ? undefined : [e.total ? '' : e.key, general(e)].find(k => k in state.names); return rule ? state.names[rule] : e.raw; };
+/**
+ * The entries that a change to this one can be extended to: the ones with the same name and, if it has a name only for it,
+ * also the ones with the name it would have otherwise, which is the one it will have in files still to come.
+ */
+export function sharing(state, e) {
+  const names = [...new Map([nameOf(state, e), usual(state, e)].map(n => [plain(n), n])).values()];
+  return { names, entries: [...new Map(names.flatMap(n => namedLike(state, n)).map(x => [x.id, x])).values()] };
+}
 
-/** name: empty to go back to the original of each one. all: for every entry shown with the same name, and the ones in files still to come. Otherwise only for this one. */
+/** name: empty to go back to the original of each one. all: for everything it's shared with, now and in files still to come. */
 export function setName(state, e, name, all) {
-  const entries = all ? namedLike(state, nameOf(state, e)) : [e];
-  const whole = all || (!canLast(state, entries) && namedLike(state, nameOf(state, e)).length === 1);
-  const rules = new Map(entries.map(x => [x, !byHandKey(x) && (all ? nameRule(state, x) || general(x) : own(x))]));
+  const entries = all ? sharing(state, e).entries : [e];
+  const whole = all || (nameRule(state, e) === own(e) && namedLike(state, nameOf(state, e)).length === 1);
+  const alike = x => plain(x.raw) === plain(e.raw);
+  const shared = x => (!x.total && x.key in state.names ? x.key : general(x));
+  const rules = new Map(entries.map(x => [x, byHandKey(x) ? null : !all ? own(x) : alike(x) ? shared(x) : nameRule(state, x) || general(x)]));
   changeNames(state, entries, whole, () => {
+    if (all) for (const x of entries) if (alike(x)) delete state.names[own(x)];
     for (const [x, rule] of rules) {
       const wanted = name || x.raw;
       if (!rule) { state.manual[x.id].raw = wanted; continue; }
@@ -68,7 +79,6 @@ export function setName(state, e, name, all) {
       if (nameOf(state, x) !== wanted) state.names[rule] = wanted;
     }
   });
-  return entries.length;
 }
 /** Every name given: { key, kind: 'one', 'type' or 'all', entries that use it }. */
 export function nameRules(state) {
@@ -107,14 +117,13 @@ export function namedLike(state, name) {
 export const categoryOf = (state, e) => state.categories.find(c => c.id === state.categoryOf[e.id]) || null;
 
 /**
- * Puts an entry in a category, or in none with an empty id. all: also every other entry with the same name,
- * whatever category they had, and the ones in files still to come. Returns how many entries it was for.
+ * Puts an entry in a category, or in none with an empty id. all: also everything it's shared with,
+ * whatever category they had, and the ones in files still to come.
  */
 export function setCategory(state, e, id, all) {
-  const name = nameOf(state, e), entries = all ? namedLike(state, name) : [e];
+  const { names, entries } = all ? sharing(state, e) : { names: [], entries: [e] };
   for (const x of entries) if (id) state.categoryOf[x.id] = id; else delete state.categoryOf[x.id];
-  if (all) { if (id) state.sameName[plain(name)] = id; else delete state.sameName[plain(name)]; }
-  return entries.length;
+  for (const n of names) if (id) state.sameName[plain(n)] = id; else delete state.sameName[plain(n)];
 }
 /** Gives these entries, if they have none, the category the person extended to their name. */
 export function followNames(state, entries) {
@@ -138,14 +147,16 @@ export function autoReason(state, e) {
   return reasons[e.auto];
 }
 export const isIgnored = (state, e) => state.ignored[e.id] ?? state.ignoredNames[plain(nameOf(state, e))] ?? !!autoReason(state, e);
-/** all: for every entry with the same name, now and in files still to come. */
+/** all: for everything it's shared with, now and in files still to come. */
 export function setIgnored(state, e, value, all) {
-  const name = nameOf(state, e), rule = plain(name), entries = all ? namedLike(state, name) : [e];
+  const { names, entries } = all ? sharing(state, e) : { names: [], entries: [e] };
   for (const x of entries) delete state.ignored[x.id];
-  if (all) {
-    delete state.ignoredNames[rule];
-    if (entries.some(x => isIgnored(state, x) !== value)) state.ignoredNames[rule] = value;
-  } else if (isIgnored(state, e) !== value) state.ignored[e.id] = value;
+  for (const n of names) {
+    delete state.ignoredNames[plain(n)];
+    // Counting is the usual, so it only needs a rule for what the app leaves out by itself.
+    if (value || namedLike(state, n).some(x => isIgnored(state, x))) state.ignoredNames[plain(n)] = value;
+  }
+  if (!all && isIgnored(state, e) !== value) state.ignored[e.id] = value;
 }
 
 export const cardStatements = state => list(state, 'card_bb');

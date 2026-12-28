@@ -130,7 +130,7 @@ export async function signedIn(uri) {
     const join = both => {
       connectTo({ ...file, refresh: answer.refresh, email }, both ? {} : theirs.stamps);
       // Leaving the revision out makes the next sync join both copies.
-      if (both) { link.revision = null; keep(); } else apply({ ...theirs.state, settings: state.settings }, true);
+      if (both) { link.revision = null; keep(); } else apply(theirs.state, true);
       closeSheet(); refreshScreen(); sync();
       toast('Syncing with Google Drive');
     };

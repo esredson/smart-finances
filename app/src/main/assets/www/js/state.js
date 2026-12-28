@@ -20,15 +20,10 @@ import { hasIcon } from './icons.js';
 
 const IDS = ['card_bb', 'account_bb', 'account_bradesco'];
 const FLOWS = ['in', 'out', 'refund'], AUTOS = ['pays-card', 'card-paid'];
-const SORTS = { sort: ['remaining', 'installment', 'total'], groupInstallments: ['category', 'none'], group: ['category', 'day'], sortInCategory: ['date', 'value'], sortInDay: ['value', 'category'] };
 export const defaults = () => ({
   app: 'smart-finances', v: 7,
   statements: Object.fromEntries(IDS.map(id => [id, {}])),
   names: {}, categories: [], categoryOf: {}, sameName: {}, ignored: {}, ignoredNames: {}, manual: {},
-  settings: {
-    sort: { by: 'remaining', dir: 'asc' }, groupInstallments: { by: 'category', dir: 'desc' }, group: { by: 'category', dir: 'desc' },
-    sortInCategory: { by: 'date', dir: 'desc' }, sortInDay: { by: 'value', dir: 'desc' },
-  },
 });
 
 const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) ? s : null;
@@ -51,10 +46,8 @@ export function clean(raw) {
   if (raw.v === 1) raw = fromV1(raw);
   if (raw.v === 2) raw = fromV2(raw);
   if (raw.v === 3) raw = fromV3(raw);
-  // Version 1.5 had other defaults for the cash flow. Everything else is the same.
-  if (raw.v === 4) raw = { ...raw, v: 5, settings: { sort: raw.settings?.sort } };
   // Version 1.14 (v7) could also have Extrato Caixa files, which aren't read anymore.
-  if (raw.v === 5 || raw.v === 6) raw = { ...raw, v: 7 };
+  if (raw.v === 4 || raw.v === 5 || raw.v === 6) raw = { ...raw, v: 7 };
   if (raw.v !== 7 || raw.app !== 'smart-finances') throw new Error('invalid data');
   const out = defaults();
   for (const id of IDS) for (const st of Object.values(raw.statements?.[id] || {})) {
@@ -74,10 +67,6 @@ export function clean(raw) {
   for (const [id, e] of Object.entries(raw.manual || {})) {
     out.manual[id] = { id, key: `manual|${id}`, date: need(date(e.date)), raw: need(text(e.raw, 60)), cents: int(e.cents, 1), flow: one(e.flow, ['in', 'out']) };
   }
-  for (const [k, allowed] of Object.entries(SORTS)) {
-    const s = raw.settings?.[k];
-    if (s && allowed.includes(s.by)) out.settings[k] = { by: s.by, dir: s.dir === 'desc' ? 'desc' : 'asc' };
-  }
   return out;
 }
 
@@ -90,7 +79,7 @@ function fromV3(old) {
     const e = key.startsWith('only|') && entries.find(x => `only|${x.id}` === key);
     if (e && last(rules)) names[e.key] ??= last(rules);
   }
-  return { ...old, v: 4, names, settings: { sort: old.settings?.sort } };
+  return { ...old, v: 4, names };
 }
 
 // Versions 1.2 and 1.3 kept only the card's installments.
@@ -108,7 +97,7 @@ function fromV2(old) {
 // Versions 1.0 and 1.1 kept a single card statement.
 function fromV1(old) {
   return {
-    app: 'smart-finances', v: 2, names: old.names, settings: { sort: old.settings?.sort },
+    app: 'smart-finances', v: 2, names: old.names,
     statements: { card_bb: old.statement ? { only: { ...old.statement, purchases: old.purchases } } : {} },
   };
 }

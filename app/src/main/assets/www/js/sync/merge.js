@@ -2,7 +2,7 @@
 //
 // Each item (a file, a name, a category, an entry's category...) has a stamp: when it last changed. The later one wins,
 // so two people can change different things at the same time and keep both. A stamp without its item means it was removed.
-// Items from before syncing have no stamp and lose to any that has. Sorting and grouping belong to each phone.
+// Items from before syncing have no stamp and lose to any that has.
 import { clean, defaults } from '../state.js';
 
 const MAPS = ['names', 'categoryOf', 'sameName', 'ignored', 'ignoredNames', 'manual'];
@@ -15,9 +15,9 @@ export function items(state) {
   for (const [src, files] of Object.entries(state.statements)) out[`files ${src}`] = text(files);
   return out;
 }
-function fromItems(all, settings) {
+function fromItems(all) {
   const values = map => Object.fromEntries(Object.entries(map || {}).map(([k, v]) => [k, JSON.parse(v)]));
-  const state = { ...defaults(), settings, categories: Object.values(values(all.categories)) };
+  const state = { ...defaults(), categories: Object.values(values(all.categories)) };
   for (const m of MAPS) state[m] = values(all[m]);
   for (const src of Object.keys(state.statements)) state.statements[src] = values(all[`files ${src}`]);
   return clean(state);
@@ -62,7 +62,7 @@ export function merge(mine, theirs) {
       if (at || bt) stamps[section][key] = Math.max(at, bt);
     }
   }
-  const state = joinCategories(fromItems(all, mine.state.settings)), result = items(state);
+  const state = joinCategories(fromItems(all)), result = items(state);
   // Joining can leave things pointing nowhere, like an entry in a category the other person deleted. Tidying that is a change too.
   const final = stamp(all, result, stamps).stamps;
   return { state, stamps: final, forMe: !same(a, result), forThem: !same(b, result) || JSON.stringify(sorted(final)) !== JSON.stringify(sorted(theirs.stamps)) };
@@ -74,8 +74,7 @@ const sorted = stamps => Object.keys(stamps).sort().map(s => [s, Object.entries(
 export class SharedFileError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
 
 export function write({ state, stamps }) {
-  const { settings, ...data } = state;
-  return JSON.stringify({ app: 'smart-finances-sync', v: 1, data, stamps });
+  return JSON.stringify({ app: 'smart-finances-sync', v: 1, data: state, stamps });
 }
 export function read(text) {
   let raw;
@@ -88,6 +87,6 @@ export function read(text) {
       stamps[section] = {};
       for (const [k, t] of Object.entries(map)) if (Number.isSafeInteger(t) && t > 0) stamps[section][k] = t;
     }
-    return { state: clean({ ...raw.data, settings: undefined }), stamps };
+    return { state: clean(raw.data), stamps };
   } catch { throw new SharedFileError('damaged'); }
 }

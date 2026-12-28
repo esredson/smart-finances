@@ -29,7 +29,6 @@ export function daysBetween(a, b) {
 }
 export const dayMonth = s => { const [, m, d] = parts(s); return `${d} ${SHORT[m - 1]}`; };
 export const fullDate = s => { const [y, m, d] = parts(s); return `${d} ${LONG[m - 1]} ${y}`; };
-export const weekday = s => { const [y, m, d] = parts(s); return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(y, m - 1, d).getDay()]; };
 /** Local wall-clock time as epoch milliseconds. */
 export function toMillis(s, time) {
   const [y, m, d] = parts(s), [h, min] = time.split(':').map(Number);
