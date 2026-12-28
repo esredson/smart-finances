@@ -15,7 +15,7 @@ export const isBradesco = lines => {
 
 export function parseBradesco(lines) {
   const find = re => { for (const l of lines) { const m = l.text.match(re); if (m) return m[1]; } return null; };
-  const made = brDate(find(/^Data: (\d{2}\/\d{2}\/\d{4})/));
+  const made = brDate(find(/^Data: (\d{2}\/\d{2}\/\d{4})/)), owner = find(/^Nome: (.+)$/) || '';
 
   const columns = lines.find(l => HEAD.test(l.text)).items, at = re => columns.find(i => re.test(i.s)).x;
   const words = at(/^Hist/) - 5, docs = at(/^Docto/) - 8, credit = at(/^Cr[eé]dito/) - 30, debit = at(/^D[eé]bito/) - 12, saldo = at(/^Saldo/) - 25;
@@ -67,7 +67,7 @@ export function parseBradesco(lines) {
   }
   // The file doesn't state its period: the app gives one month, up to the day the file was made.
   return {
-    closing: end, month, from: start, to: made >= start && made < end ? made : end, entries,
+    closing: end, month, from: start, to: made >= start && made < end ? made : end, owner, entries,
     check: totals && totals.in !== null && balance === sum
       ? { read: rows.reduce((s, r) => s + (r.in || 0) - Math.abs(r.out || 0), 0), stated: totals.in - Math.abs(totals.out || 0) }
       : balance === null ? null : { read: sum, stated: balance },

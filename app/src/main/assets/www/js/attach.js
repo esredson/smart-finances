@@ -3,8 +3,8 @@ import { phone } from './bridge.js';
 import { pdfLines, PasswordNeeded } from './pdf.js';
 import { StatementError } from './parsers/common.js';
 import { namesOf, readable } from './sources.js';
-import { brl } from './model.js';
-import { addStatement, statementFor } from './store.js';
+import { brl, transfers } from './model.js';
+import { state, addStatement, statementFor } from './store.js';
 import { catchUp } from './sync/sync.js';
 import { fullDate, monthYear } from './dates.js';
 import { openSheet, closeSheet, toast, esc } from './ui.js';
@@ -53,7 +53,10 @@ async function read(bytes, file, password, done) {
     if (check && check.read !== check.stated) {
       openSheet(`<h2>Check this file</h2><p>It was attached, but its entries add up to ${brl(check.read)} and the bank’s own total is ${brl(check.stated)}. Some entries may not have been read.</p>
         <div class="acts"><button type="button" class="btn" data-do="close">OK</button></div>`, {}, 'Check this file');
-    } else toast(`${kind.name}, ${monthYear(parsed.month)} ${before ? 'replaced' : 'attached'}`);
+    } else {
+      const moved = transfers(state), n = statementFor(kind.id, parsed.closing).entries.filter(e => moved.has(e.id)).length;
+      toast(`${kind.name}, ${monthYear(parsed.month)} ${before ? 'replaced' : 'attached'}${n ? `. ${n} ${n === 1 ? 'transfer' : 'transfers'} between accounts left out of the totals` : ''}`);
+    }
   };
   if (!before || !before.to || parsed.to >= before.to) { apply(); return; }
   openSheet(`<h2>This file covers fewer days</h2><p>The ${kind.name} you attached for ${monthYear(parsed.month)} goes to ${fullDate(before.to)}. This one stops on ${fullDate(parsed.to)}.</p>

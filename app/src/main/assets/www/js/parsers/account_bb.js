@@ -52,6 +52,7 @@ export function parseAccount(lines) {
   }
   return {
     closing: addDays(addMonths(iso(+y2, +m2, 1), 1), -1), month: monthOf(to), from, to, entries,
+    owner: (lines.map(l => l.text.match(/^Cliente: ([^*]+)/)).find(Boolean)?.[1] || '').trim(),
     check: balance === null ? null : { read: sum, stated: balance },
   };
 }

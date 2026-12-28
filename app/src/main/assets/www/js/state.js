@@ -1,8 +1,9 @@
 // The shape of the saved data, which is also the backup file. Anything read from outside goes through clean().
 //
-// statements[source][closing month] = { closing, nextClosing, due, month, from, to, total, full, file, importedAt, entries }
+// statements[source][closing month] = { closing, nextClosing, due, month, from, to, owner, total, full, file, importedAt, entries }
 //   month: the month the card statement is paid in, used to call it by a name. full: false for card files read by
 //   versions up to 1.3, which kept only installments.
+//   owner: whose account it is, to recognize transfers between accounts. Not in files attached up to 1.22.
 // entry = { id, key, date, raw, type, place, category, cents, flow, auto, card, holder, current, total }
 //   id: this entry; an installment purchase has the same id in every statement, which links all screens.
 //   key: what is recognized as the same thing in other statements. category: as printed on the file.
@@ -54,7 +55,7 @@ export function clean(raw) {
     const closing = need(date(st.closing));
     out.statements[id][monthOf(closing)] = {
       closing, month: int(st.month, 1), full: !!st.full, file: text(st.file), importedAt: date(st.importedAt),
-      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)), ...(date(st.replaces) ? { replaces: st.replaces } : {}) }),
+      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)), ...(text(st.owner) ? { owner: text(st.owner, 80) } : {}), ...(date(st.replaces) ? { replaces: st.replaces } : {}) }),
       entries: st.entries.map(cleanEntry),
     };
   }

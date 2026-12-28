@@ -1,5 +1,5 @@
 // Pure calculations: no screen code, no storage.
-import { addDays, addMonths, dayMonth, iso, monthOf, parts, yearOf } from './dates.js';
+import { addDays, addMonths, dayMonth, daysBetween, iso, monthOf, parts, yearOf } from './dates.js';
 import { readable } from './sources.js';
 
 const list = (state, id) => Object.values(state.statements[id]).sort((a, b) => (a.closing < b.closing ? -1 : 1));
@@ -143,7 +143,7 @@ const reasons = {
 };
 /** Why an entry isn't counted unless the person asks for it, or null. */
 export function autoReason(state, e) {
-  if (!e.auto) return null;
+  if (!e.auto) return transfers(state).get(e.id) || null;
   // Paying the card only repeats its purchases if that statement is attached.
   if (e.auto === 'pays-card' && !list(state, 'card_bb').some(s => s.full && (s.month === monthOf(e.date) || s.total === e.cents))) return null;
   return reasons[e.auto];
@@ -172,6 +172,45 @@ export function changeEntry(state, e, { name, category, off }) {
   // The ones in files still to come will have the new name, so what was chosen for all goes with it, even if that name had something else.
   if (category?.all) { if (category.value) state.sameName[plain(name.value)] = category.value; else delete state.sameName[plain(name.value)]; }
   if (off?.all) ignoreName(state, name.value, off.value);
+}
+
+// Transfers between the attached accounts
+
+const found = new WeakMap(); // worked out once for each set of files, which is replaced and never changed
+const letters = s => s.normalize('NFD').replace(/[^A-Za-z ]/g, '').replace(/ +/g, ' ').trim().toUpperCase();
+/** Banks cut names short, each at its own length: "MARIA DE" is "MARIA DE SOUZA". One word isn't enough. */
+const isOwner = (name, owner) => {
+  const a = letters(name), b = letters(owner);
+  return a.length >= 8 && a.includes(' ') && b.length >= 8 && (b.startsWith(a) || a.startsWith(b));
+};
+/**
+ * Entries that only move money from one attached account to another, and why each one isn't counted: entry id -> reason.
+ * Both sides have to be attached: the same amount, out of one and into the other, each naming the owner of the other.
+ * Money to or from an account that isn't in the app counts, even if it's the person's own.
+ */
+export function transfers(state) {
+  if (found.has(state.statements)) return found.get(state.statements);
+  const accounts = readable.filter(s => s.closes === 'month-end').map(src => {
+    const files = list(state, src.id);
+    return { src, owner: files.map(f => f.owner).filter(Boolean).pop(),
+      // A salary account (C/SAL) isn't one of these.
+      entries: files.flatMap(f => f.entries).filter(e => !e.auto && /\b(PIX|TED|DOC|TRANSF)/i.test(e.type || '') && !/C\/SAL/i.test(e.type)) };
+  });
+  const out = new Map(), pairs = [];
+  for (const a of accounts) for (const b of accounts) if (a !== b) {
+    // Banks move weekends and holidays to the next working day. Files attached up to 1.22 have no owner, so without both names it has to be the same day.
+    const most = a.owner && b.owner ? 4 : 0, why = `Moved from ${a.src.name} to ${b.src.name}`;
+    for (const o of a.entries) if (o.flow === 'out' && (!b.owner || isOwner(o.raw, b.owner))) {
+      for (const i of b.entries) if (i.flow === 'in' && i.cents === o.cents && (!a.owner || isOwner(i.raw, a.owner))) {
+        const days = Math.abs(daysBetween(o.date, i.date));
+        if (days <= most) pairs.push({ o, i, days, why });
+      }
+    }
+  }
+  // Closest dates first, and each entry in only one pair.
+  for (const { o, i, why } of pairs.sort((x, y) => x.days - y.days)) if (!out.has(o.id) && !out.has(i.id)) { out.set(o.id, why); out.set(i.id, why); }
+  found.set(state.statements, out);
+  return out;
 }
 
 export const cardStatements = state => list(state, 'card_bb');
