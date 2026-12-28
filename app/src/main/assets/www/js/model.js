@@ -108,7 +108,7 @@ function changeNames(state, entries, whole, change) {
   followNames(state, entries);
 }
 
-const everyEntry = state => [...Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries), ...Object.values(state.manual)];
+export const everyEntry = state => [...Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries), ...Object.values(state.manual)];
 export const entryById = (state, id) => everyEntry(state).find(e => e.id === id);
 /** Every entry, in any month, that is shown with this name. */
 export function namedLike(state, name) {
@@ -127,10 +127,12 @@ function setCategory(state, e, id, all) {
 }
 /** Gives these entries, if they have none, the category the person extended to their name. */
 export function followNames(state, entries) {
+  const filled = [];
   for (const e of entries) {
     const id = state.sameName[plain(nameOf(state, e))];
-    if (id && !state.categoryOf[e.id]) state.categoryOf[e.id] = id;
+    if (id && !state.categoryOf[e.id]) { state.categoryOf[e.id] = id; filled.push(e.id); }
   }
+  return filled; // the ones that got a category
 }
 
 // What counts

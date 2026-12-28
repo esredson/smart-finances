@@ -54,7 +54,7 @@ export function clean(raw) {
     const closing = need(date(st.closing));
     out.statements[id][monthOf(closing)] = {
       closing, month: int(st.month, 1), full: !!st.full, file: text(st.file), importedAt: date(st.importedAt),
-      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)) }),
+      ...(id === 'card_bb' ? { nextClosing: need(date(st.nextClosing)), due: date(st.due), total: st.total ? int(st.total, 0) : null } : { from: need(date(st.from)), to: need(date(st.to)), ...(date(st.replaces) ? { replaces: st.replaces } : {}) }),
       entries: st.entries.map(cleanEntry),
     };
   }

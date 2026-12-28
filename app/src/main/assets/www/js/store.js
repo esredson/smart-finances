@@ -15,7 +15,8 @@ export function init() {
 const listeners = [];
 export const onSave = fn => listeners.push(fn);
 /** Saves everything on the phone and brings the reminders up to date. */
-export function save() { phone.save(JSON.stringify(state)); syncReminders(); listeners.forEach(fn => fn()); }
+let filled = []; // entries whose category came from a rule in this save, not from the person
+export function save() { phone.save(JSON.stringify(state)); syncReminders(); listeners.forEach(fn => fn(filled)); filled = []; }
 export function replace(next) { state = next; save(); }
 export const pending = () => needed(state, todayIso());
 
@@ -48,6 +49,6 @@ export function addStatement(id, { entries, check, ...statement }, file) {
   const added = { ...statement, full: true, file, importedAt: todayIso(), entries: identify(id, entries, known) };
   const next = clean({ ...state, statements: { ...state.statements, [id]: { ...mine, [monthOf(statement.closing)]: added } } });
   const old = new Set(known.map(e => e.id));
-  followNames(next, added.entries.filter(e => !old.has(e.id)));
+  filled = followNames(next, added.entries.filter(e => !old.has(e.id)));
   replace(next);
 }

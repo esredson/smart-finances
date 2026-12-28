@@ -3,7 +3,12 @@
 // Each item (a file, a name, a category, an entry's category...) has a stamp: when it last changed. The later one wins,
 // so two people can change different things at the same time and keep both. A stamp without its item means it was removed.
 // Items from before syncing have no stamp and lose to any that has.
+//
+// Two things don't go by the time, since a phone may be out of sync for long and then receive an old download:
+// - A bank statement that covers more days wins, unless the person chose to replace it with one that covers fewer.
+// - A category that came from a rule has the lowest stamp, so it never undoes what someone chose.
 import { clean, defaults } from '../state.js';
+import { everyEntry, followNames } from '../model.js';
 
 const MAPS = ['names', 'categoryOf', 'sameName', 'ignored', 'ignoredNames', 'manual'];
 
@@ -24,13 +29,21 @@ function fromItems(all) {
 }
 
 const latest = stamps => Object.values(stamps).reduce((m, s) => Object.values(s).reduce((a, b) => Math.max(a, b), m), 0);
-/** Marks what differs between two moments as changed now. Always later than any stamp seen, even if a clock is wrong. */
-export function stamp(before, after, stamps, now = Date.now()) {
-  const out = Object.fromEntries(Object.entries(stamps).map(([k, v]) => [k, { ...v }])), t = Math.max(now, latest(stamps) + 1);
+const BY_RULE = 1;
+/**
+ * Marks what differs between two moments as changed now. Always later than any stamp seen, even if a clock is wrong.
+ * filled: entries whose category came from a rule.
+ */
+export function stamp(before, after, stamps, now = Date.now(), filled = []) {
+  const out = Object.fromEntries(Object.entries(stamps).map(([k, v]) => [k, { ...v }])), t = Math.max(now, latest(stamps) + 1), rule = new Set(filled);
   let changed = false;
   for (const section of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const a = before[section] || {}, b = after[section] || {};
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[key] !== b[key]) { (out[section] ??= {})[key] = t; changed = true; }
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[key] !== b[key]) {
+      const map = out[section] ??= {};
+      map[key] = section === 'categoryOf' && rule.has(key) ? map[key] || BY_RULE : t;
+      changed = true;
+    }
   }
   return { stamps: out, changed };
 }
@@ -47,6 +60,18 @@ function joinCategories(state) {
   return { ...state, categories: state.categories.filter(c => !moved.has(c.id)), categoryOf: follow(state.categoryOf), sameName: follow(state.sameName) };
 }
 
+/** Whether a bank statement has at least the days of another one of the same month, or was chosen over it. */
+function covers(a, b) {
+  const x = JSON.parse(a), y = JSON.parse(b);
+  return !x.to || !y.to || x.to >= y.to || x.replaces >= y.to;
+}
+
+/** Rules may have been made on one phone and entries added on another. What someone left without a category stays so. */
+function fillNew(state, mine, theirs, stamps) {
+  const ids = s => new Set(everyEntry(s).map(e => e.id)), a = ids(mine), b = ids(theirs);
+  return followNames(state, everyEntry(state).filter(e => !(a.has(e.id) && b.has(e.id)) && !stamps.categoryOf?.[e.id]));
+}
+
 const same = (a, b) => !stamp(a, b, {}).changed;
 /** mine and theirs: { state, stamps }. Returns the joined copy and who has something new to receive. */
 export function merge(mine, theirs) {
@@ -57,14 +82,15 @@ export function merge(mine, theirs) {
     for (const key of new Set([...Object.keys(am), ...Object.keys(bm), ...Object.keys(as), ...Object.keys(bs)])) {
       const at = as[key] || 0, bt = bs[key] || 0;
       // On a tie the shared copy wins, unless it doesn't have the item.
-      const value = at > bt ? am[key] : bt > at ? bm[key] : bm[key] ?? am[key];
+      let value = at > bt ? am[key] : bt > at ? bm[key] : bm[key] ?? am[key];
+      if (section.startsWith('files ') && am[key] && bm[key] && covers(am[key], bm[key]) !== covers(bm[key], am[key])) value = covers(am[key], bm[key]) ? am[key] : bm[key];
       if (value !== undefined) all[section][key] = value;
       if (at || bt) stamps[section][key] = Math.max(at, bt);
     }
   }
-  const state = joinCategories(fromItems(all)), result = items(state);
+  const state = joinCategories(fromItems(all)), filled = fillNew(state, mine.state, theirs.state, stamps), result = items(state);
   // Joining can leave things pointing nowhere, like an entry in a category the other person deleted. Tidying that is a change too.
-  const final = stamp(all, result, stamps).stamps;
+  const final = stamp(all, result, stamps, undefined, filled).stamps;
   return { state, stamps: final, forMe: !same(a, result), forThem: !same(b, result) || JSON.stringify(sorted(final)) !== JSON.stringify(sorted(theirs.stamps)) };
 }
 const sorted = stamps => Object.keys(stamps).sort().map(s => [s, Object.entries(stamps[s]).sort(([x], [y]) => (x < y ? -1 : 1))]).filter(([, l]) => l.length);

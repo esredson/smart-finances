@@ -23,10 +23,10 @@ export function start(refresh) {
   if (!available) return;
   try { link = JSON.parse(phone.loadSync() || '{}'); } catch { link = {}; }
   before = items(state);
-  onSave(() => {
+  onSave(filled => {
     const after = items(state);
     if (connected() && !replacing) {
-      const s = stamp(before, after, link.stamps);
+      const s = stamp(before, after, link.stamps, undefined, filled);
       if (s.changed) { link.stamps = s.stamps; link.dirty = true; keep(); soon(); }
     }
     before = after;
@@ -45,8 +45,18 @@ const messages = {
 };
 const kindOf = e => { if (!(e instanceof drive.DriveError || e instanceof SharedFileError)) console.error(e); return messages[e.kind] ? e.kind : 'other'; };
 
-/** Never changes the data under an open panel. */
-const free = () => new Promise(done => { const look = () => (sheetOpen() ? setTimeout(look, 300) : done()); look(); });
+/** Never changes the data under an open panel, except the one that is waiting for it. */
+let awaited = false;
+const free = () => new Promise(done => { const look = () => (sheetOpen() && !awaited ? setTimeout(look, 300) : done()); look(); });
+
+/** Receives what's new before something that depends on it. Without a connection, or if it takes long, goes on without it. */
+export async function catchUp(most = 12000) {
+  if (!connected()) return;
+  awaited = true;
+  const done = async () => { if (!running) sync(true); while (running) await new Promise(r => setTimeout(r, 100)); };
+  await Promise.race([done(), new Promise(r => setTimeout(r, most))]);
+  awaited = false;
+}
 
 let running = false, again = false;
 /** quiet: only shows that it's syncing if there's something to do. */

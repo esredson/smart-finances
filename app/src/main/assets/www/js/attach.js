@@ -5,6 +5,7 @@ import { StatementError } from './parsers/common.js';
 import { namesOf, readable } from './sources.js';
 import { brl } from './model.js';
 import { addStatement, statementFor } from './store.js';
+import { catchUp } from './sync/sync.js';
 import { fullDate, monthYear } from './dates.js';
 import { openSheet, closeSheet, toast, esc } from './ui.js';
 
@@ -22,6 +23,7 @@ export async function onPdf(done) {
   try {
     openSheet('<h2>Reading your file</h2><p>This takes a few seconds.</p>', {}, 'Reading file');
     const { bytes, name } = await fetchPicked();
+    await catchUp(); // so it's compared with what's in Google Drive, even if this phone hasn't synced for long
     await read(bytes, name, undefined, done);
   } catch (e) { fail(e); }
 }
@@ -43,7 +45,9 @@ async function read(bytes, file, password, done) {
   if (!kind) throw new StatementError(`The app can’t read this file. It reads ${namesOf(readable)} files in PDF, as downloaded from the bank.`);
   const parsed = kind.parse(lines), before = statementFor(kind.id, parsed.closing);
   const apply = () => {
-    addStatement(kind.id, parsed, file);
+    // Fewer days than the one it replaces, because the person said so: see covers() in sync/merge.js.
+    const less = before?.to > parsed.to ? { replaces: before.to } : {};
+    addStatement(kind.id, { ...parsed, ...less }, file);
     closeSheet(); done();
     const { check } = parsed;
     if (check && check.read !== check.stated) {
