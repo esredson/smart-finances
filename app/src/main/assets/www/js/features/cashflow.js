@@ -29,7 +29,7 @@ export const cashflow = {
     if (!months.length) {
       el.innerHTML = `${header('Smart Finances', 'Finances')}<section class="empty"><h2>See what comes in and goes out</h2><p>${cardStatements(state).length
         ? 'Attach your Cartão BB file again: until now the app only kept its installments. You can also attach your Extratos.'
-        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button><p>You can also add entries by hand with the + button.</p></section>${add}`;
+        : 'Attach a Cartão BB, Extrato BB or Extrato Bradesco file in PDF, or share it with this app from the bank’s. It’s read here, on your phone.'}</p><button class="btn" data-attach>${icon.file}Attach file</button><p>You can also add entries by hand with the + button.</p></section>${add}`;
       el.querySelector('[data-attach]').onclick = attach;
       el.querySelector('.add').onclick = () => openManual(null, today, changed);
       wireHeader(el, { go });
@@ -115,7 +115,7 @@ function list(m) {
   return `<section id="entries">${categoryChart(groups.filter(g => g.key !== AUTO), m)}
     ${groups.some(g => g.key && g.key !== AUTO) ? '' : '<p class="tip">Tap an entry below to give it a category.</p>'}
     <div class="groups">${groups.map(g => `<section class="grp" data-key="${esc(g.key)}">
-      <h3>${g.sign}<span>${esc(g.title)}${g.about ? `<small>${g.about}</small>` : ''}</span></h3>${g.entries.map(row).join('')}</section>`).join('')}</div></section>
+      <h3>${g.sign}<span>${esc(g.title)}${g.about ? `<small>${g.about}</small>` : ''}</span>${g.key === AUTO ? '' : `<b${g.balance > 0 ? ' class="up"' : ''} aria-label="Balance ${brl(g.balance)}">${brl(g.balance)}</b>`}</h3>${g.entries.map(row).join('')}</section>`).join('')}</div></section>
     ${finder.on ? '' : `<button class="top" aria-label="Back to the chart">${icon.toTop}</button>`}`;
 }
 

@@ -98,14 +98,20 @@ public class MainActivity extends Activity {
     }
 
     private void readIntent(Intent i) {
-        if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null
-                && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return; // already dealt with
+        if (Intent.ACTION_SEND.equals(i.getAction())) {
+            Uri shared = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            // Only what another app offers. A path could point to this app's own files.
+            if (shared != null && "content".equals(shared.getScheme())) open(shared, "pdf");
+            else Toast.makeText(this, "This file couldn’t be opened", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) {
             String uri = i.getData().toString();
             post("signedin:" + uri, "app.signedIn(" + JSONObject.quote(uri) + ")");
             return;
         }
-        if (i != null && i.getBooleanExtra(Reminder.EXTRA_REMINDER, false)
-                && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) post("reminder", "app.reminderTapped()");
+        if (i.getBooleanExtra(Reminder.EXTRA_REMINDER, false)) post("reminder", "app.reminderTapped()");
     }
 
     /** Delivers an event to the page, or keeps it for launchAction() if the page is still starting. */
@@ -196,24 +202,30 @@ public class MainActivity extends Activity {
     protected void onActivityResult(final int request, int result, Intent data) {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
+        if (request == PICK_PDF || request == PICK_BACKUP) open(uri, request == PICK_BACKUP ? "backup" : "pdf");
+        else if (request == EXPORT) new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = writeBackup(uri);
+                deliver(ok ? "exported" : "failed", "app.exported(" + ok + ")");
+            }
+        }).start();
+    }
+
+    /** Reads a file that was chosen or shared, and tells the page to collect it. */
+    private void open(final Uri uri, final String kind) {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                if (request == EXPORT) {
-                    boolean ok = writeBackup(uri);
-                    deliver(ok ? "exported" : "failed", "app.exported(" + ok + ")");
-                } else if (request == PICK_PDF || request == PICK_BACKUP) {
-                    byte[] bytes = null;
-                    String name = null;
-                    try {
-                        bytes = readAll(uri);
-                        name = displayName(uri);
-                    } catch (Exception ignored) { /* the page explains that the file couldn't be opened */ }
-                    picked = bytes;
-                    pickedName = name == null ? "file" : name;
-                    String kind = request == PICK_BACKUP ? "backup" : "pdf";
-                    deliver("picked:" + kind, "app.picked('" + kind + "')");
-                }
+                byte[] bytes = null;
+                String name = null;
+                try {
+                    bytes = readAll(uri);
+                    name = displayName(uri);
+                } catch (Exception ignored) { /* the page explains that the file couldn't be opened */ }
+                picked = bytes;
+                pickedName = name == null ? "file" : name;
+                deliver("picked:" + kind, "app.picked('" + kind + "')");
             }
         }).start();
     }
@@ -326,6 +338,7 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             ready = true;
             run("app.insets(" + insets + ")");
+            run("app.launched()"); // something may have arrived after the page asked for it
         }
 
         private WebResourceResponse missing() {

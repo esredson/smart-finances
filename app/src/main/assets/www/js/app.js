@@ -41,13 +41,18 @@ window.app = {
   signedIn(uri) { drive.signedIn(uri); },
   picked(kind) { if (kind === 'backup') onBackup(restart); else onPdf(restart); },
   exported(ok) { onExported(ok); },
+  /** Deals with what the app was opened for, if anything. The phone gives it only once. */
+  launched() {
+    const action = phone.launchAction();
+    if (action.startsWith('picked')) app.picked(action.split(':')[1]);
+    else if (action === 'reminder') app.reminderTapped();
+    else if (action.startsWith('signedin:')) app.signedIn(action.slice(9));
+    else if (action === 'exported' || action === 'failed') app.exported(action === 'exported');
+  },
   reminderTapped() { go(features[0].id); openFiles(); },
 };
 app.insets(...phone.insets().split(',').map(Number));
 drive.start(refresh); // before the first drawing, which shows its sign
 refresh();
 setInterval(() => { if (!sheetOpen() && document.querySelector('.slot') && !!pending().length !== !!document.querySelector('.slot.due')) refresh(); }, 30000);
-const action = phone.launchAction();
-if (action.startsWith('picked')) app.picked(action.split(':')[1]); else if (action === 'reminder') app.reminderTapped();
-else if (action.startsWith('signedin:')) app.signedIn(action.slice(9));
-else if (action === 'exported' || action === 'failed') app.exported(action === 'exported');
+app.launched();

@@ -109,12 +109,13 @@ h1, h2, h3 { font-size: inherit; font-weight: inherit; }
 .item .s { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
 
 .v.plus { color: var(--leaf); }
-.item.off .o, .item.off .n, .item.off .v, .item.off .s { color: var(--ink-2); opacity: .62; } .item.off 
+.item.off .o, .item.off .n, .item.off .v, .item.off .s { color: var(--ink-2); opacity: .62; }
 
 /* Groups. The heading stays in sight while its entries go by. */
-.groups { margin-top: 16px; } .grp { border-top: 1px solid var(--line); padding-bottom: 10px; }
+.groups { margin-top: 36px; } .grp { border-top: 12px solid var(--petal-soft); padding-bottom: 28px; }
 .sheet p b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .grp h3 { position: sticky; top: 63px; z-index: 2; background: var(--ground); display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px var(--pad); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.grp h3 span:not(.tile) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .grp h3 b { flex: none; font-size: 16px; font-weight: 650; letter-spacing: 0; } .grp h3 .up { color: var(--leaf); }
 .grp h3 small { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 .grp.found h3 { animation: found 1.6s; } @keyframes found { 0%, 60% { background: var(--petal-soft); } }
 .add { position: fixed; right: var(--pad); bottom: calc(var(--bottom) + 16px); width: 50px; height: 50px; border-radius: 17px; display: grid; place-items: center; background: var(--bloom); color: var(--bloom-ink); box-shadow: 0 6px 18px rgba(22, 28, 51, .28); z-index: 3; } .add:active { opacity: .8; } .addroom { height: 60px; }

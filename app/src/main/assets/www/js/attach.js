@@ -13,7 +13,7 @@ export const attach = () => phone.pick('pdf');
 
 export async function fetchPicked() {
   const res = await fetch(`picked?t=${Date.now()}`);
-  if (!res.ok) throw new StatementError('This file couldn’t be opened. Try choosing it again.');
+  if (!res.ok) throw new StatementError('This file couldn’t be opened. Try again.');
   return { bytes: new Uint8Array(await res.arrayBuffer()), name: decodeURIComponent(res.headers.get('X-File-Name') || 'file') };
 }
 

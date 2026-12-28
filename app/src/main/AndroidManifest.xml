@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.smartfinances.app" android:versionCode="21" android:versionName="1.20">
+    package="com.smartfinances.app" android:versionCode="22" android:versionName="1.21">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <!-- Only for syncing with Google Drive, once someone connects it. See Net.java. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -21,6 +21,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A statement shared from another app, like the bank's. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
             <!-- Google sends people back here after they sign in and choose a file. -->
             <intent-filter>
