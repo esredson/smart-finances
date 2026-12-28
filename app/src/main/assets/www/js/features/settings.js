@@ -23,7 +23,7 @@ export const settings = {
     el.innerHTML = `<header class="head sub"><button class="round" id="back" aria-label="Back">${icon.left}</button><h1>Settings</h1></header><div class="set">
       <button class="row" id="categories"><div>Categories<small>${state.categories.length ? `${state.categories.length} created` : 'Create categories and choose their icons'}</small></div>${icon.chevron}</button>
       <button class="row" id="given"><div>Names<small>${namesText()}</small></div>${icon.chevron}</button>
-      <button class="row" id="left"><div>Ignored entries<small>${ignoredText()}</small></div>${icon.chevron}</button>
+      <button class="row" id="left"><div>Ignored names<small>${ignoredText()}</small></div>${icon.chevron}</button>
       ${driveSection()}
       <h2>Reminders</h2>
       <p class="note">If a file isn’t attached, you’re reminded at 9 am on the day after it closes. Cartão BB closing dates come from your last statement. The Extratos close on the last day of the month.</p>

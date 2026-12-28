@@ -11,7 +11,7 @@ Files are read on the phone. The app only goes online to sync with Google Drive,
 - Your own categories, each with an icon, for one entry or for everything with the same name.
 - What's on a card statement counts in its month, when it's paid. Everything else counts in the month it happened.
 - A filter for only the installments, in past, current and future months, with what's left to pay.
-- An entry's name, category and whether it counts are changed together, each for that entry or for all with the same name. Settings lists what was decided, to undo it.
+- An entry's name, category and whether it counts are changed together, each for that entry or for all with the same name. Settings lists what was decided for a name, to undo it.
 - List of files and closing dates, with a reminder on the day after if one is missing. The app recognizes the file and its month.
 - Search in every month by name, original name, value or date, going from one entry found to the next.
 - Past and coming months without a card statement show the installments worked out from the others.

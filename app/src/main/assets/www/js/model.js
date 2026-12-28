@@ -80,11 +80,11 @@ function setName(state, e, name, all) {
     }
   });
 }
-/** Every name given: { key, kind: 'one', 'type' or 'all', entries that use it }. */
+/** The names given to more than a single entry: { key, entries that use it }. */
 export function nameRules(state) {
-  const using = new Map(Object.keys(state.names).map(k => [k, []]));
+  const using = new Map(Object.keys(state.names).filter(k => !/^[ep]\|/.test(k)).map(k => [k, []]));
   for (const e of new Map(everyEntry(state).map(e => [e.id, e])).values()) using.get(nameRule(state, e))?.push(e);
-  return [...using].map(([key, entries]) => ({ key, kind: /^[ep]\|/.test(key) ? 'one' : key.startsWith('raw|') ? 'all' : 'type', entries }));
+  return [...using].map(([key, entries]) => ({ key, entries }));
 }
 /** Goes back to the name the entries had without it. Returns how many entries it was for. */
 export function removeName(state, key) {
@@ -109,7 +109,6 @@ function changeNames(state, entries, whole, change) {
 }
 
 export const everyEntry = state => [...Object.values(state.statements).flatMap(Object.values).flatMap(st => st.entries), ...Object.values(state.manual)];
-export const entryById = (state, id) => everyEntry(state).find(e => e.id === id);
 /** Every entry, in any month, that is shown with this name. */
 export function namedLike(state, name) {
   return [...new Map(everyEntry(state).filter(e => plain(nameOf(state, e)) === plain(name)).map(e => [e.id, e])).values()];
